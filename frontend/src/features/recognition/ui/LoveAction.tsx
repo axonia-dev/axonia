@@ -119,13 +119,11 @@ export function LoveAction({
     setBursters(
       BURST_ANGLES.map((deg, i) => {
         const rad = (deg * Math.PI) / 180;
-        // eslint-disable-next-line sonarjs/pseudo-random
         const dist = 48 + Math.random() * 20;
         return {
           key: i,
           bx: `${Math.cos(rad) * dist}px`,
           by: `${Math.sin(rad) * dist}px`,
-          // eslint-disable-next-line sonarjs/pseudo-random
           delay: Math.floor(Math.random() * 80),
         };
       }),

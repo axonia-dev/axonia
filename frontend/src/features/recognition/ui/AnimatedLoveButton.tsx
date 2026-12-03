@@ -34,11 +34,8 @@ export function AnimatedLoveButton({
       ...prev,
       {
         key: nextKey.current++,
-        // eslint-disable-next-line sonarjs/pseudo-random
         x: `${10 + Math.random() * 60}%`,
-        // eslint-disable-next-line sonarjs/pseudo-random
         size: `${8 + Math.random() * 6}px`,
-        // eslint-disable-next-line sonarjs/pseudo-random
         dur: 700 + Math.random() * 400,
       },
     ]);

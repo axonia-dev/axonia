@@ -6,8 +6,8 @@ interface SectionRowProps {
   to: string;
   leading: ReactNode;
   title: string;
-  subtitle?: ReactNode | undefined;
-  meta?: ReactNode | undefined;
+  subtitle?: ReactNode;
+  meta?: ReactNode;
 }
 
 /**

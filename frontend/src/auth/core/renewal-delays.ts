@@ -31,7 +31,6 @@ export function retryDelayMs(
   failuresSinceExpiry: number,
   retryAfterSeconds: number | null,
 ): number {
-  // eslint-disable-next-line sonarjs/pseudo-random -- spreads a wait, guards nothing
   const spread = 1 - JITTER + Math.random() * 2 * JITTER;
   const backoff =
     failuresSinceExpiry === 0
