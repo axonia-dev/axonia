@@ -20,7 +20,7 @@
     "@types/node": "24.19.4",
     "@vitest/coverage-v8": "^5.1.2",
     "knip": "6.49.0",
-    "oxlint": "^1.95.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2",
