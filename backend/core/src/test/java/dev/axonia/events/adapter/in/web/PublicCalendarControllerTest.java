@@ -142,9 +142,9 @@ class PublicCalendarControllerTest extends ControllerTestSupport {
     /**
      * The security property of the whole endpoint. All four refusals arrive here as one exception carrying one message,
      * so what is left to prove is that the HTTP layer adds no cause of its own: the whole body, asserted to the byte,
-     * is a bare 404 problem naming the request and nothing else, and no header a served document would carry appears
-     * beside it. A {@code code}, a hint in the detail, or a lingering {@code ETag} would turn this feed into an oracle
-     * for whether a link ever existed.
+     * is a bare 404 problem and nothing else, and no header a served document would carry appears beside it. A
+     * {@code code}, a hint in the detail, or a lingering {@code ETag} would turn this feed into an oracle for whether a
+     * link ever existed.
      */
     @Test
     void feed_aRefusalCarriesNothingThatNamesItsCause() throws Exception {
@@ -160,8 +160,7 @@ class PublicCalendarControllerTest extends ControllerTestSupport {
         actual.assertThat().hasStatus(HttpStatus.NOT_FOUND).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .doesNotContainHeader(HttpHeaders.ETAG).doesNotContainHeader(HttpHeaders.CONTENT_DISPOSITION);
         assertThat(actual.getResponse().getContentAsString())
-                .isEqualTo("{\"detail\":\"Calendar not found\",\"instance\":\"/public/calendar/" + token
-                        + ".ics\",\"status\":404,\"title\":\"Not Found\"}");
+                .isEqualTo("{\"detail\":\"Calendar not found\",\"status\":404,\"title\":\"Not Found\"}");
     }
 
     @Test
