@@ -4,6 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IconPicker } from "@/components/ui/IconPicker";
 
+// Each match is a lazily imported icon module, up to 60 per keystroke; the buttons are found
+// by aria-label, so drawing the glyphs only made the test race its timeout on a busy machine.
+vi.mock("lucide-react/dynamic", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("lucide-react/dynamic")>()),
+  DynamicIcon: () => null,
+}));
+
 let user: ReturnType<typeof userEvent.setup>;
 
 beforeEach(() => {
