@@ -17,13 +17,13 @@
     "verify": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run knip"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
-    "@vitest/coverage-v8": "^5.1.1",
-    "knip": "6.48.0",
-    "oxlint": "^1.94.0",
-    "oxlint-tsgolint": "^7.0.2008",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "knip": "6.49.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
