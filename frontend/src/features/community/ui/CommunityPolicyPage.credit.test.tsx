@@ -51,6 +51,7 @@ const MANAGEMENT = {
   canInviteMembers: false,
   canManageCommunication: false,
   canCreditContributions: false,
+  canViewAudience: false,
 };
 
 const organizerAccess = {
@@ -65,6 +66,7 @@ const organizerAccess = {
   invite: true,
   communication: true,
   credit: true,
+  audience: true,
   any: true,
   member: true,
   isLoading: false,
@@ -109,25 +111,29 @@ beforeEach(() => {
   } as never);
 });
 
-describe("CommunityPolicyPage Credit contributions axis", () => {
-  it("offers Credit contributions among people & knowledge, and saves it with every axis", async () => {
-    // given
-    renderPage();
-    const people = within(
-      screen.getByRole("region", { name: "People & knowledge" }),
-    );
+describe("CommunityPolicyPage people & knowledge axes", () => {
+  it.each([
+    { label: /credit contributions/i, key: "canCreditContributions" },
+    { label: /see who attended/i, key: "canViewAudience" },
+  ])(
+    "offers $key among people & knowledge, and saves it with every axis",
+    async ({ label, key }) => {
+      // given
+      renderPage();
+      const people = within(
+        screen.getByRole("region", { name: "People & knowledge" }),
+      );
 
-    // when
-    await user.click(
-      people.getByRole("switch", { name: /credit contributions/i }),
-    );
+      // when
+      await user.click(people.getByRole("switch", { name: label }));
 
-    // then
-    await waitFor(() =>
-      expect(managementMutateAsync).toHaveBeenCalledWith({
-        ...MANAGEMENT,
-        canCreditContributions: true,
-      }),
-    );
-  });
+      // then
+      await waitFor(() =>
+        expect(managementMutateAsync).toHaveBeenCalledWith({
+          ...MANAGEMENT,
+          [key]: true,
+        }),
+      );
+    },
+  );
 });

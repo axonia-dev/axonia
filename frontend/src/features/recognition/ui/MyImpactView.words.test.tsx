@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCommunity } from "@/features/community/api/use-communities";
+import { useAttendedSessions } from "@/features/events/api/use-attended-sessions";
 import { useMe } from "@/features/identity/api/use-me";
 import { useMyWords } from "@/features/mentoring/api/use-mentoring";
 import { words } from "@/features/mentoring/test-data";
@@ -19,6 +20,9 @@ vi.mock("@/features/recognition/api/use-recognition", () => ({
 vi.mock("@/features/recognition/api/use-new-loves", () => ({
   useNewLoves: vi.fn(),
   useMarkImpactSeen: vi.fn(),
+}));
+vi.mock("@/features/events/api/use-attended-sessions", () => ({
+  useAttendedSessions: vi.fn(() => ({ data: undefined, errorUpdateCount: 0 })),
 }));
 vi.mock("@/features/mentoring/api/use-mentoring", () => ({
   useMyWords: vi.fn(),
@@ -105,5 +109,42 @@ describe("MyImpactView words from mentees", () => {
 
     // then
     expect(vi.mocked(useNewLoves).mock.calls.at(-1)).toEqual(without);
+  });
+
+  it("shows the sessions attended after the contributions", () => {
+    // given
+    feed([]);
+    vi.mocked(useAttendedSessions).mockReturnValue({
+      data: {
+        pages: [
+          {
+            totalElements: 1,
+            content: [
+              {
+                sessionId: 41,
+                communitySlug: "eng",
+                communityName: "Engineering",
+                title: "Ownership in practice",
+                scheduledAt: "2026-09-15T12:00:00Z",
+              },
+            ],
+          },
+        ],
+      },
+      errorUpdateCount: 0,
+    } as never);
+
+    // when
+    view();
+
+    // then
+    const contributions = screen.getByRole("link", { name: "Resilience talk" });
+    const attended = screen.getByRole("link", {
+      name: "Ownership in practice",
+    });
+    expect(
+      contributions.compareDocumentPosition(attended) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

@@ -23,6 +23,9 @@ vi.mock("@/features/recognition/api/use-new-loves", () => ({
   useNewLoves: vi.fn(),
   useMarkImpactSeen: vi.fn(),
 }));
+vi.mock("@/features/events/api/use-attended-sessions", () => ({
+  useAttendedSessions: () => ({ data: undefined, errorUpdateCount: 0 }),
+}));
 vi.mock("@/features/mentoring/api/use-mentoring", () => ({
   useMyWords: vi.fn(() => ({ data: [] })),
 }));

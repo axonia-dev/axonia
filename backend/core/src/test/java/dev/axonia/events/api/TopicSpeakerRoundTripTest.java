@@ -30,6 +30,7 @@ import dev.axonia.events.adapter.out.persistence.SectionTypeRepository;
 import dev.axonia.events.adapter.out.persistence.SeriesRepository;
 import dev.axonia.events.adapter.out.persistence.SessionRepository;
 import dev.axonia.events.adapter.out.persistence.TopicRepository;
+import dev.axonia.events.application.AudienceReader;
 import dev.axonia.events.application.PresenterResolver;
 import dev.axonia.events.application.QueueTopicRequest;
 import dev.axonia.events.application.SessionAuthorizer;
@@ -62,6 +63,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -126,7 +128,7 @@ class TopicSpeakerRoundTripTest extends CoreJdbcTestSupport {
     void wireServices() {
 
         var mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         slotService = new SlotService(sessionStore,
                 new TopicLifecycle(topicStore, new TopicEvidence(eventPublisher),
                         new UserDirectoryPresentPeople(userDirectory)),

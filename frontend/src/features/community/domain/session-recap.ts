@@ -163,7 +163,7 @@ export function recapOf({
     sessionId: session.id,
     title,
     heldAt: session.scheduledAt,
-    attendeeCount: session.attendeeCount,
+    attendeeCount: session.audience.attendedCount ?? session.attendeeCount,
     stale: isStale(session.scheduledAt, now),
     talks,
     strip,

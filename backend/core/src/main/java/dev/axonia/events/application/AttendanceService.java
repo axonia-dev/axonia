@@ -1,7 +1,10 @@
 package dev.axonia.events.application;
 
+import java.util.List;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,14 +63,30 @@ public class AttendanceService implements Attendances {
         attendanceStore.delete(attendance);
     }
 
+    /**
+     * Once a session is held, the named "I'm going" list follows the audience's rule: a caller who may not see who
+     * attended sees only their own signal, so the list cannot stand in for a closed audience.
+     */
     @Transactional(readOnly = true)
     public Page<Attendance> list(Long sessionId, Pageable pageable) {
 
         var organizationId = organizationContext.organizationId();
         var session = session(organizationId, sessionId);
         requireMember(session.getCommunityId());
+        var userId = currentUser.userId();
+        if ("HELD".equals(session.getStatus()) && !communityAccess.canViewAudience(session.getCommunityId(), userId)) {
+            var own = attendanceStore.findByOrganizationIdAndSessionIdAndUserId(organizationId, sessionId, userId)
+                    .map(this::toAttendance).stream().toList();
+            return ownSignalOnly(own, pageable);
+        }
         return attendanceStore.findByOrganizationIdAndSessionId(organizationId, sessionId, pageable)
                 .map(this::toAttendance);
+    }
+
+    private static Page<Attendance> ownSignalOnly(List<Attendance> own, Pageable pageable) {
+
+        var pastTheFirstPage = pageable.isPaged() && pageable.getOffset() > 0;
+        return new PageImpl<>(pastTheFirstPage ? List.of() : own, pageable, own.size());
     }
 
     private void requireMember(long communityId) {

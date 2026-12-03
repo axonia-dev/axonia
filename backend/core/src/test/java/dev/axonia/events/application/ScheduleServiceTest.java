@@ -30,6 +30,7 @@ import dev.axonia.events.domain.SeriesStatus;
 import dev.axonia.events.domain.SessionRecordMother;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -70,7 +71,7 @@ class ScheduleServiceTest {
     void wire() {
 
         mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         sut = new ScheduleService(sessionStore, seriesStore, sessionListing, mapper, communityAccess,
                 organizationContext);
     }

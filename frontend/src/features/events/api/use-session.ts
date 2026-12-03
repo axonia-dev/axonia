@@ -9,6 +9,7 @@ import {
 import { httpEventsGateway } from "@/features/events/adapters/http-events-gateway";
 import {
   actionItemKeys,
+  attendedKeys,
   scheduleKeys,
   sessionKeys,
   topicKeys,
@@ -21,6 +22,7 @@ import type {
   WrapUpReleaseInput,
 } from "@/features/events/domain/events-gateway";
 import type { Session } from "@/features/events/domain/session";
+import { healthKeys } from "@/features/health/api/query-keys";
 
 const gateway = httpEventsGateway;
 
@@ -135,6 +137,8 @@ export function useCloseSession(slug: string) {
  * exists at all: the endpoint shipped long before anything in the app called it, so every session
  * in the product carried a null recording and a null note whatever actually happened in the room.
  *
+ * The audience it may carry moves the reader's attended sessions and the community's health.
+ *
  * The same pass settles the session's open checkpoints, so the action-item cache is stale the
  * moment it lands. Nothing else refetches it - `staleTime` is 30s and `refetchOnWindowFocus` is
  * off - and a dialog reopened inside that window would list the items it has already carried and
@@ -147,7 +151,11 @@ export function useRecordFollowUp(slug: string, sessionId: number) {
     mutationFn: (input: FollowUpInput) =>
       gateway.recordFollowUp(sessionId, input),
     onSuccess: () =>
-      invalidateSessionScheduleAndActionItems(queryClient, slug, sessionId),
+      Promise.all([
+        invalidateSessionScheduleAndActionItems(queryClient, slug, sessionId),
+        queryClient.invalidateQueries({ queryKey: attendedKeys.all }),
+        queryClient.invalidateQueries({ queryKey: [...healthKeys.all, slug] }),
+      ]),
   });
 }
 

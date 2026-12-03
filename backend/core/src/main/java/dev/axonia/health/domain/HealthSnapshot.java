@@ -12,9 +12,9 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record HealthSnapshot(String window, Instant generatedAt, StageDial stage, CurationDial curation,
-        CadenceDial cadence, PeopleDial people, EngagementDial engagement, MembershipGrowthDial membershipGrowth,
-        CrossTeamReachDial reach, ReuseDial reuse, LearningDial learning, Status payoff, Series series,
-        List<Instant> heldSessionDates, Diagnosis diagnosis) {
+        CadenceDial cadence, PeopleDial people, InterestDial interest, EngagementDial engagement,
+        MembershipGrowthDial membershipGrowth, CrossTeamReachDial reach, ReuseDial reuse, LearningDial learning,
+        Status payoff, Series series, List<Instant> heldSessionDates, Diagnosis diagnosis) {
 
     public HealthSnapshot {
         heldSessionDates = heldSessionDates == null ? List.of() : List.copyOf(heldSessionDates);
@@ -50,10 +50,19 @@ public record HealthSnapshot(String window, Instant generatedAt, StageDial stage
     }
 
     /**
-     * Distinct present people with any act in the window (a talk, a curation act, a topic vote or an attendance), and
-     * how many of them are current members. A count, never a share of members.
+     * Distinct present people with any act in the window (a talk, a curation act, a topic vote or presence in a held
+     * session's recorded audience), and how many of them are current members. A count, never a share of members.
+     * {@code unrecordedSessions} is how many sessions held in the window have no recorded audience, whose presence is
+     * therefore unknown rather than nobody.
      */
-    public record PeopleDial(long involved, long members, Trend trend) {
+    public record PeopleDial(long involved, long members, int unrecordedSessions, Trend trend) {
+    }
+
+    /**
+     * Interest, a reading of intent apart from presence: the distinct people who said they would go to a session
+     * starting in the window. Never blended into people involved, and never compared with presence person by person.
+     */
+    public record InterestDial(long people, Trend trend) {
     }
 
     public record EngagementDial(long loves, Trend trend) {

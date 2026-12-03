@@ -108,6 +108,9 @@ public class EventsPersonalDataExporter implements PersonalDataExporter {
     private static final LabelledTable SESSION_ATTENDANCE = new LabelledTable("session_attendance", "sa", "user_id",
             DATED_SESSION_LABEL, SESSION_JOIN.formatted("sa"));
 
+    private static final LabelledTable SESSION_AUDIENCE = new LabelledTable("session_audience", "sau", "user_id",
+            DATED_SESSION_LABEL, SESSION_JOIN.formatted("sau"));
+
     private static final LabelledTable SESSION_FEEDBACK = new LabelledTable("session_feedback", "sf", "user_id",
             DATED_SESSION_LABEL, SESSION_JOIN.formatted("sf"));
 
@@ -141,6 +144,7 @@ public class EventsPersonalDataExporter implements PersonalDataExporter {
         Map<String, Object> payload = Map.ofEntries(Map.entry("topic", rowsWithLabels(TOPIC, scope)),
                 Map.entry("topic_vote", rowsWithLabels(TOPIC_VOTE, scope)),
                 Map.entry("session_attendance", rowsWithLabels(SESSION_ATTENDANCE, scope)),
+                Map.entry("session_audience", rowsWithLabels(SESSION_AUDIENCE, scope)),
                 Map.entry("session_feedback", ownFeedback(scope)),
                 Map.entry("community_session", rowsWithLabels(COMMUNITY_SESSION, scope)),
                 Map.entry("event_slot_presenter", parentScoped(PRESENTER, scope)),

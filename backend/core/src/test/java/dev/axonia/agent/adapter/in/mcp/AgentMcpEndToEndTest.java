@@ -59,17 +59,17 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * Assertions (each maps to a spec guarantee):
  * <ol>
- * <li>A scoped token lists exactly the 46 tools (surface allowlist + auth passes).</li>
+ * <li>A scoped token lists exactly the 47 tools (surface allowlist + auth passes).</li>
  * <li>A scoped {@code topic.propose} call succeeds, a topic is created, and an {@code OK} audit row is written.</li>
  * <li>An unscoped {@code library.contribute} call is refused (scope layer), a {@code SCOPE_DENIED} audit row is
  * written, and the org's artifact count is unchanged.</li>
  * <li>A bogus bearer on {@code /mcp} is rejected with 401 (chain gate).</li>
  * <li>The same {@code axp_} token presented to the REST chain ({@code /axonia/**}) is rejected with 401 (surface
  * isolation).</li>
- * <li>{@code tools/list} contains exactly the 46 known tool names, and exactly eight of them declare
+ * <li>{@code tools/list} contains exactly the 47 known tool names, and exactly nine of them declare
  * {@code destructiveHint}: {@code session.detachArtifact}, {@code learning.remove}, {@code session.delete},
- * {@code tag.delete}, {@code tag.rename}, {@code namedArea.delete}, {@code session.importFeedback} and
- * {@code library.remove}.</li>
+ * {@code tag.delete}, {@code tag.rename}, {@code namedArea.delete}, {@code session.importFeedback},
+ * {@code session.recordAudience} and {@code library.remove}.</li>
  * <li>The scoped {@code topic.propose} guarantee holds identically in a second, independently seeded ENTERPRISE
  * organization: the tool code path does not depend on which organization it runs in.</li>
  * <li>The full library round trip: {@code library.contribute} then {@code session.attachArtifact} then
@@ -110,13 +110,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AgentMcpEndToEndTest {
 
     /**
-     * The complete tool catalog. Assertion 6 checks {@code tools/list} is EXACTLY this set, and that exactly eight
-     * tools declare {@code destructiveHint} - {@code session.detachArtifact}, {@code session.delete},
-     * {@code tag.delete} and {@code library.remove}, each gated behind a scope of its own; {@code learning.remove},
-     * which drops the date an area was named and takes back only the caller's own statement; {@code tag.rename} and
-     * {@code namedArea.delete}, the two curation writes that cannot be undone, a rename onto a name already carried
-     * folding two tags into one; and {@code session.importFeedback}, which replaces a session's earlier import whole.
-     * Every other tool is additive or undoable.
+     * The complete tool catalog. Assertion 6 checks {@code tools/list} is EXACTLY this set, and that exactly nine tools
+     * declare {@code destructiveHint} - {@code session.detachArtifact}, {@code session.delete}, {@code tag.delete} and
+     * {@code library.remove}, each gated behind a scope of its own; {@code learning.remove}, which drops the date an
+     * area was named and takes back only the caller's own statement; {@code tag.rename} and {@code namedArea.delete},
+     * the two curation writes that cannot be undone, a rename onto a name already carried folding two tags into one;
+     * {@code session.importFeedback}, which replaces a session's earlier import whole; and
+     * {@code session.recordAudience}, which replaces a session's whole audience. Every other tool is additive or
+     * undoable.
      */
     private static final Set<String> EXPECTED_TOOLS = Set.of("communities.list", "schedule.read", "session.get",
             "library.artifactTypes", "library.contribute", "topic.propose", "session.signup", "attendance.signal",
@@ -127,12 +128,12 @@ class AgentMcpEndToEndTest {
             "tag.list", "tag.vocabulary", "tag.suggestions", "tag.merge", "tag.split", "tag.rename",
             "tag.dismissSuggestion", "tag.undismissSuggestion", "namedArea.list", "namedArea.create",
             "namedArea.rename", "namedArea.delete", "namedArea.assignTags", "namedArea.unassignTag", "session.rename",
-            "session.importFeedback", "library.remove");
+            "session.importFeedback", "library.remove", "session.recordAudience");
 
     /** The destructive tools on the agent surface. Assertion 6 pins this list to prevent silent growth. */
     private static final Set<String> DESTRUCTIVE_TOOLS = Set.of("session.detachArtifact", "learning.remove",
             "session.delete", "tag.delete", "tag.rename", "namedArea.delete", "session.importFeedback",
-            "library.remove");
+            "session.recordAudience", "library.remove");
 
     /** Reads a tool result's JSON text back into fields, e.g. the {@code sessionId} a create call reports. */
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -291,11 +292,11 @@ class AgentMcpEndToEndTest {
     }
 
     // -------------------------------------------------------------------------
-    // Assertion 1: a scoped token lists exactly the 46 tools.
+    // Assertion 1: a scoped token lists exactly the 47 tools.
     // -------------------------------------------------------------------------
 
     @Test
-    void scopedToken_listsExactlyTheFortySixTools() {
+    void scopedToken_listsExactlyTheFortySevenTools() {
         var bearer = mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read", "topic:propose"));
         var client = connect(bearer);
         try {
@@ -420,11 +421,11 @@ class AgentMcpEndToEndTest {
     }
 
     // -------------------------------------------------------------------------
-    // Assertion 6: tools/list is EXACTLY the 46 known names, and exactly eight declare destructiveHint.
+    // Assertion 6: tools/list is EXACTLY the 47 known names, and exactly nine declare destructiveHint.
     // -------------------------------------------------------------------------
 
     @Test
-    void toolCatalog_isExactlyTheFortySixKnownTools_andOnlyTheEightIrreversibleWritesAreDestructive() {
+    void toolCatalog_isExactlyTheFortySevenKnownTools_andOnlyTheNineIrreversibleWritesAreDestructive() {
         var bearer = mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read"));
         var client = connect(bearer);
         try {
@@ -438,9 +439,9 @@ class AgentMcpEndToEndTest {
                     .filter(t -> Boolean.TRUE.equals(t.annotations().destructiveHint())).map(McpSchema.Tool::name)
                     .collect(Collectors.toSet());
             assertThat(destructive)
-                    .as("exactly eight destructive tools: detaching an artifact, removing an area, deleting a session, "
-                            + "deleting a tag, renaming a tag, deleting a named area, replacing a feedback import and "
-                            + "removing an artifact from the library")
+                    .as("exactly nine destructive tools: detaching an artifact, removing an area, deleting a session, "
+                            + "deleting a tag, renaming a tag, deleting a named area, replacing a feedback import, "
+                            + "replacing an audience and removing an artifact from the library")
                     .isEqualTo(DESTRUCTIVE_TOOLS);
         } finally {
             close(client);
@@ -759,6 +760,81 @@ class AgentMcpEndToEndTest {
         } finally {
             close(client);
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Assertion: the audience is recorded on close or afterwards, and one unplaced name stores nothing.
+    // -------------------------------------------------------------------------
+
+    @Test
+    void recordingAnAudience_onCloseAndAfterwards_storesWhoWasThereAndRefusesAnUnplacedName() {
+        var client = connect(mint(ENTERPRISE_ORG, ORGANIZER_USER, Set.of("read", "schedule:manage")));
+        try {
+            client.initialize();
+            var twoDaysAgo = Instant.now().minus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+            var sessionId = callForLong(
+                    client, "session.create", Map.of("params", Map.of("slug", ENTERPRISE_SLUG, "title",
+                            "Audience guild", "scheduledAt", twoDaysAgo.toString(), "durationMinutes", 60)),
+                    "sessionId");
+
+            var refused = client.callTool(new McpSchema.CallToolRequest("session.close", Map.of("params",
+                    Map.of("sessionId", sessionId, "audience", List.of(PRESENTER_DISPLAY_NAME, "Nobody Anywhere")))));
+
+            assertThat(refused.isError()).isTrue();
+            assertThat(textOf(refused)).contains("[Nobody Anywhere]");
+            assertThat(
+                    jdbc.queryForObject("SELECT status FROM community_session WHERE id = ?", String.class, sessionId))
+                    .as("a refused close closes nothing").isEqualTo("SCHEDULED");
+            assertThat(audienceOf(sessionId)).isEmpty();
+
+            var closed = JSON.readTree(call(client, "session.close", Map.of("params",
+                    Map.of("sessionId", sessionId, "audience", List.of(PRESENTER_DISPLAY_NAME), "guests", 2))));
+
+            assertThat(closed.get("audience").get("people").get(0).asString()).isEqualTo(PRESENTER_DISPLAY_NAME);
+            assertThat(closed.get("audience").get("guests").asInt()).isEqualTo(2);
+            assertThat(closed.get("audience").get("attendedCount").asInt()).isEqualTo(3);
+            assertThat(audienceOf(sessionId)).containsExactly(PRESENTER_USER);
+
+            var recorded = JSON.readTree(call(client, "session.recordAudience",
+                    Map.of("sessionId", sessionId, "audience", List.of(PRESENTER_EMAIL, ENTERPRISE_USER))));
+
+            assertThat(recorded.get("people").size()).isEqualTo(2);
+            assertThat(recorded.get("guests").asInt()).isZero();
+            assertThat(audienceOf(sessionId)).containsExactly(PRESENTER_USER, ENTERPRISE_USER);
+
+            var unplaced = client.callTool(new McpSchema.CallToolRequest("session.recordAudience",
+                    Map.of("sessionId", sessionId, "audience", List.of("Nobody Anywhere"))));
+
+            assertThat(unplaced.isError()).isTrue();
+            assertThat(audienceOf(sessionId)).as("nothing changes when one name cannot be placed")
+                    .containsExactly(PRESENTER_USER, ENTERPRISE_USER);
+            assertThat(jdbc.queryForList("SELECT user_id FROM session_attendance WHERE session_id = ?", String.class,
+                    sessionId)).as("recording who was there never says who was going").isEmpty();
+        } finally {
+            close(client);
+        }
+    }
+
+    @Test
+    void recordingAnAudience_isRefusedToAPlainMemberHoldingScheduleManage() {
+        var sessionId = seedSession(ENTERPRISE_ORG, ENTERPRISE_SLUG, "HELD");
+        var client = connect(mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read", "schedule:manage")));
+        try {
+            client.initialize();
+
+            var result = client.callTool(new McpSchema.CallToolRequest("session.recordAudience",
+                    Map.of("sessionId", sessionId, "audience", List.of(PRESENTER_DISPLAY_NAME))));
+
+            assertThat(result.isError()).isTrue();
+            assertThat(audienceOf(sessionId)).isEmpty();
+        } finally {
+            close(client);
+        }
+    }
+
+    private List<String> audienceOf(Long sessionId) {
+        return jdbc.queryForList("SELECT user_id FROM session_audience WHERE session_id = ? ORDER BY user_id",
+                String.class, sessionId);
     }
 
     @Test

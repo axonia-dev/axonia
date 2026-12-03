@@ -91,6 +91,12 @@ public class CommunityAccessAdapter implements CommunityAccess {
     }
 
     @Override
+    public boolean canViewAudience(long communityId, String userId) {
+
+        return communityCapabilities.canViewAudience(communityId, userId);
+    }
+
+    @Override
     public CommunicationSettings communicationSettings(long communityId) {
 
         return communityPolicyService.getCommunicationSettingsById(organizationContext.organizationId(), communityId);

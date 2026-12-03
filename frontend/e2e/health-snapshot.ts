@@ -25,7 +25,13 @@ export const healthSnapshot = {
     trend: trend(3, "FLAT"),
     status: { code: "ON_RHYTHM", level: "GOOD" },
   },
-  people: { involved: 15, members: 2, trend: trend(11, "UP") },
+  people: {
+    involved: 15,
+    members: 2,
+    trend: trend(11, "UP"),
+    unrecordedSessions: 0,
+  },
+  interest: { people: 6, trend: trend(4, "UP") },
   engagement: { loves: 1, trend: trend(0, "UP") },
   membershipGrowth: { joins: 2, memberCount: 2, trend: trend(0, "UP") },
   reach: {

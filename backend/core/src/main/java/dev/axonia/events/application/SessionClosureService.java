@@ -31,6 +31,7 @@ public class SessionClosureService implements SessionClosure {
     private static final Pattern HTTP_URL = Pattern.compile("^https?://\\S+$");
 
     private final SessionService sessionService;
+    private final AudienceWriter audienceWriter;
 
     @Override
     @Transactional
@@ -39,9 +40,11 @@ public class SessionClosureService implements SessionClosure {
         var recordingUrl = strippedOrNull(request.recordingUrl());
         requireRecordableUrl(recordingUrl);
 
+        var audience = request.audience() == null ? null : audienceWriter.resolve(sessionId, request.audience());
+
         sessionService.close(sessionId, new CloseSessionRequest(true, request.wrapUp()));
         sessionService.recordFollowUp(sessionId,
-                new FollowUpRequest(strippedOrNull(request.notes()), recordingUrl, List.of()));
+                new FollowUpRequest(strippedOrNull(request.notes()), recordingUrl, List.of(), audience));
         return sessionService.getDetail(sessionId);
     }
 

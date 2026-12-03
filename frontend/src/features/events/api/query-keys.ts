@@ -38,6 +38,13 @@ export const sessionKeys = {
     [...sessionKeys.all, "message-preview", sessionId, messageType] as const,
 };
 
+/** The reader's own attended sessions, across the Organization (null) or in one community. */
+export const attendedKeys = {
+  all: ["events", "attended"] as const,
+  scope: (community: string | null) =>
+    [...attendedKeys.all, community] as const,
+};
+
 export const memberZoneKeys = {
   all: ["events", "member-zones"] as const,
   community: (slug: string) => [...memberZoneKeys.all, slug] as const,

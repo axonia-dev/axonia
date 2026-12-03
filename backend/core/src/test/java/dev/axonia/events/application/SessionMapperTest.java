@@ -33,6 +33,7 @@ import dev.axonia.events.domain.SlotRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -63,7 +64,7 @@ class SessionMapperTest {
     void wire() {
 
         sut = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
     }
 
     private SessionRecord sessionWithSlot(SlotRecord slot) {

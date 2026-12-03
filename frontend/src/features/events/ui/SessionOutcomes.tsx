@@ -2,6 +2,7 @@ import type { Session } from "@/features/events/domain/session";
 import { FEEDBACK_ANCHOR_ID } from "@/features/events/domain/session-feedback";
 import { sessionPhase } from "@/features/events/domain/session-phase";
 import { SessionActionPoints } from "@/features/events/ui/SessionActionPoints";
+import { SessionAudience } from "@/features/events/ui/SessionAudience";
 import {
   SessionFeedback,
   SessionFeedbackResult,
@@ -43,6 +44,7 @@ export function SessionOutcomes({ slug, session, canManage }: Readonly<Props>) {
             <SessionFeedback slug={slug} session={session} />
           </section>
           <SessionNote session={session} />
+          <SessionAudience session={session} />
           <SessionFeedbackResult session={session} />
           <section
             id="session-outcomes"

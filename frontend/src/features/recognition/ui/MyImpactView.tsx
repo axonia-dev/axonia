@@ -5,6 +5,8 @@ import { useParams } from "react-router-dom";
 import { EmptyState } from "@/components/patterns/EmptyState";
 import { LoadFailed } from "@/components/patterns/LoadFailed";
 import { usePageCommunity } from "@/features/community/ui/use-page-community";
+import { useAttendedSessions } from "@/features/events/api/use-attended-sessions";
+import { SessionsAttended } from "@/features/events/ui/SessionsAttended";
 import { WordsFromMentees } from "@/features/mentoring/ui/WordsFromMentees";
 import { useMyContributions } from "@/features/recognition/api/use-recognition";
 import {
@@ -24,7 +26,11 @@ import {
   type ImpactReplay,
   useImpactReplay,
 } from "@/features/recognition/ui/use-impact-replay";
-import { failedToLoad, type RetryableRead } from "@/lib/failed-to-load";
+import {
+  failedToLoad,
+  type RetryableRead,
+  retryOfFailed,
+} from "@/lib/failed-to-load";
 
 const PAGE_SIZE = 25;
 
@@ -150,12 +156,16 @@ function ImpactResults({
   );
 }
 
+/** One "Try again" for the screen: shown with the contributions, it asks again for whichever failed. */
 function useScopedContributions() {
   const contributions = useMyContributions();
   const page = usePageCommunity();
+  const attended = useAttendedSessions(useParams().slug);
   const all = contributions.data ?? [];
   const isLoading = contributions.isLoading || page.isLoading;
-  const failure = failedToLoad(contributions) ? contributions : undefined;
+  const failure = failedToLoad(contributions)
+    ? retryOfFailed([contributions, attended])
+    : undefined;
   const scopeKnown = !page.scoped || page.community !== undefined;
   return {
     items: page.scoped ? scopeToCommunity(all, page.community?.id) : all,
@@ -165,6 +175,7 @@ function useScopedContributions() {
     communityId: page.community?.id,
     scopeKnown,
     replayReady: scopeKnown && !isLoading && failure === undefined,
+    attended,
   };
 }
 
@@ -244,6 +255,11 @@ export function MyImpactView() {
         replay={replay}
         onClearFilters={clearFilters}
         onShowMore={() => setShown((n) => n + PAGE_SIZE)}
+      />
+
+      <SessionsAttended
+        attended={scope.attended}
+        retryShownElsewhere={failure !== undefined}
       />
 
       <WordsFromMentees />

@@ -45,6 +45,7 @@ function fullAccess(communication: boolean): ManagementAccess {
     invite: true,
     communication,
     credit: true,
+    audience: true,
     any: true,
     member: true,
     isLoading: false,

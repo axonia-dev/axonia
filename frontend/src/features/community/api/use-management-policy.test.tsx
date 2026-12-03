@@ -36,6 +36,7 @@ const openPolicy = {
   canInviteMembers: false,
   canManageCommunication: false,
   canCreditContributions: false,
+  canViewAudience: false,
 };
 
 beforeEach(() => {

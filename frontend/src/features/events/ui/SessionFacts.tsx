@@ -72,6 +72,27 @@ function Fact({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+/** How many attended once the audience is recorded, and whether the reader was among them. */
+function AudienceFacts({
+  session,
+  phase,
+}: Readonly<{ session: Session; phase: SessionPhase }>) {
+  const { attendedCount, selfAttended } = session.audience;
+  if (phase !== "held" || attendedCount === null) return null;
+  return (
+    <>
+      <Fact>{attendedCount} attended</Fact>
+      {selfAttended && (
+        <Fact>
+          <span className="text-primary-ink-strong font-semibold">
+            Attended
+          </span>
+        </Fact>
+      )}
+    </>
+  );
+}
+
 /**
  * The hard facts, each stated once.
  *
@@ -111,6 +132,7 @@ export function SessionFacts({
           {session.place.location !== null && (
             <Fact>{session.place.location}</Fact>
           )}
+          <AudienceFacts session={session} phase={phase} />
           {release && <Fact>{release}</Fact>}
           {recording && <Fact>{recording}</Fact>}
         </div>

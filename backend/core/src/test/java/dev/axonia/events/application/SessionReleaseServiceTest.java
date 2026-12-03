@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -79,7 +80,7 @@ class SessionReleaseServiceTest {
     void wire() {
 
         var mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         sut = new SessionReleaseService(sessionStore, mapper, sessionAuthorizer, previewer, communityAccess,
                 currentUser, organizationContext, clock);
     }

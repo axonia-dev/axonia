@@ -43,6 +43,13 @@ const session: Session = aScheduledSession({
   scheduledAt: "2099-01-01T18:00:00Z",
   facilitatorUserId: null,
   attendeeCount: 4,
+  audience: {
+    recorded: false,
+    attendedCount: null,
+    selfAttended: false,
+    people: null,
+    guests: null,
+  },
   sections: [aSection({ sectionType: "Talk", title: "Main talk" })],
 });
 

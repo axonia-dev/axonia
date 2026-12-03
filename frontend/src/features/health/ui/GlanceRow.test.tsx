@@ -125,6 +125,7 @@ describe("GlanceRow", () => {
       involved: 0,
       members: 0,
       trend: { previous: 0, direction: "FLAT" },
+      unrecordedSessions: 0,
     };
 
     // when
@@ -144,6 +145,7 @@ describe("GlanceRow", () => {
       involved: 0,
       members: 0,
       trend: { previous: 4, direction: "DOWN" },
+      unrecordedSessions: 0,
     };
 
     // when

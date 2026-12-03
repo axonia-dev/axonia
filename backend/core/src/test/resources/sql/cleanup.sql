@@ -95,6 +95,7 @@ TRUNCATE TABLE
     hero_thumbnail,
     scim_token,
     session_attendance,
+    session_audience,
     session_feedback,
     session_feedback_import,
     session_feedback_import_answer,

@@ -111,7 +111,8 @@ public class CommunityPolicyService implements CommunityPolicies {
                 .canArchiveCommunity(request.canArchiveCommunity()).canCurateTags(request.canCurateTags())
                 .canViewHealth(request.canViewHealth()).canInviteMembers(request.canInviteMembers())
                 .canManageCommunication(request.canManageCommunication())
-                .canCreditContributions(request.canCreditContributions()).build());
+                .canCreditContributions(request.canCreditContributions()).canViewAudience(request.canViewAudience())
+                .build());
         return toManagementPolicy(saved);
     }
 
@@ -164,7 +165,8 @@ public class CommunityPolicyService implements CommunityPolicies {
 
         return new ManagementPolicy(e.isCanEditCommunity(), e.isCanManageLookAndFeel(), e.isCanManageMembers(),
                 e.isCanManageContributionPolicy(), e.isCanArchiveCommunity(), e.isCanCurateTags(), e.isCanViewHealth(),
-                e.isCanInviteMembers(), e.isCanManageCommunication(), e.isCanCreditContributions());
+                e.isCanInviteMembers(), e.isCanManageCommunication(), e.isCanCreditContributions(),
+                e.isCanViewAudience());
     }
 
     private CommunicationSettings toCommunicationSettings(CommunityRecord e) {

@@ -22,8 +22,10 @@ import dev.axonia.CoreJdbcTestSupport;
 import dev.axonia.communication.api.MessageOutcomePort;
 import dev.axonia.events.api.Section;
 import dev.axonia.events.api.Session;
+import dev.axonia.events.api.SessionAudience;
 import dev.axonia.events.api.SessionStatus;
 import dev.axonia.events.api.Slot;
+import dev.axonia.events.application.AudienceReader;
 import dev.axonia.events.application.SessionBatchLookups;
 import dev.axonia.events.application.SessionMapper;
 import dev.axonia.events.application.SessionPageQuery;
@@ -78,7 +80,8 @@ class SessionListReaderTest extends CoreJdbcTestSupport {
         sut = new SessionListReader(namedJdbc,
                 new SessionMapper(mock(CommunityAccess.class), mock(MessageOutcomePort.class),
                         new SessionBatchLookups(new JdbcSectionTypeStore(sectionTypeRepository),
-                                new JdbcAttendanceStore(attendanceRepository), new JdbcSeriesStore(seriesRepository))));
+                                new JdbcAttendanceStore(attendanceRepository), new JdbcSeriesStore(seriesRepository)),
+                        mock(AudienceReader.class)));
     }
 
     @Test
@@ -95,6 +98,20 @@ class SessionListReaderTest extends CoreJdbcTestSupport {
 
         assertThat(actual).extracting(Session::scheduledAt).containsExactly(Instant.parse("2026-06-01T10:00:00Z"),
                 Instant.parse("2026-05-01T10:00:00Z"));
+    }
+
+    @Test
+    void past_carriesARecordedAudiencesCountAlone() {
+
+        var communityId = communityId();
+        var seriesId = seriesId(communityId);
+        var held = save(seriesId, communityId, "HELD", Instant.parse("2026-06-01T10:00:00Z"));
+        jdbc.update("UPDATE community_session SET guest_count = 4, audience_recorded_at = now() WHERE id = ?", held);
+
+        var actual = sut.page(past(communityId).pageable(PageRequest.of(0, 20)).build());
+
+        assertThat(actual).extracting(Session::audience)
+                .containsExactly(new SessionAudience(true, 4, false, null, null));
     }
 
     /**

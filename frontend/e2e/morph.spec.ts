@@ -67,6 +67,13 @@ const session = {
   communityId: community.id,
   facilitatorUserId: null,
   attendeeCount: 0,
+  audience: {
+    recorded: false,
+    attendedCount: null,
+    selfAttended: false,
+    people: null,
+    guests: null,
+  },
   notes: null,
   recordingUrl: null,
   placeOverride: null,

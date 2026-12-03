@@ -210,7 +210,8 @@ class HealthServiceTest {
                                 .medianGapDays(7).nextSessionAt(NOW.plus(Duration.ofDays(3)))
                                 .lastHeldAt(NOW.minus(Duration.ofDays(4))).trend(Trend.of(2, 1))
                                 .status(Status.of(StatusCode.PICKING_UP)).build())
-                        .people(new HealthSnapshot.PeopleDial(5, 2, Trend.of(5, 2)))
+                        .people(new HealthSnapshot.PeopleDial(5, 2, 0, Trend.of(5, 2)))
+                        .interest(new HealthSnapshot.InterestDial(0, Trend.of(0, 0)))
                         .engagement(new HealthSnapshot.EngagementDial(12, Trend.of(12, 8)))
                         .membershipGrowth(new HealthSnapshot.MembershipGrowthDial(3, 10, Trend.of(3, 3)))
                         .reach(new HealthSnapshot.CrossTeamReachDial(true, 3, 2, 1, 3, 3, Trend.of(3, 1)))
@@ -245,6 +246,24 @@ class HealthServiceTest {
     }
 
     @Test
+    void snapshot_interestIsItsOwnReadingAndUnrecordedSessionsAreCounted() {
+
+        // given erin and fay said they would go this window, erin alone the window before, and two held sessions
+        // have no recorded audience
+        givenAViewableCommunity();
+        when(eventsSignals.interestedUserIds(1L, FROM, NOW)).thenReturn(Set.of("erin", "fay"));
+        when(eventsSignals.interestedUserIds(1L, PREVIOUS_FROM, FROM)).thenReturn(Set.of("erin"));
+        when(eventsSignals.unrecordedSessions(1L, FROM, NOW)).thenReturn(2);
+
+        // when
+        var actual = sut().snapshot("backend-guild", 90);
+
+        // then saying "I'm going" moves interest and never people involved
+        assertThat(actual.interest()).isEqualTo(new HealthSnapshot.InterestDial(2, Trend.of(2, 1)));
+        assertThat(actual.people()).isEqualTo(new HealthSnapshot.PeopleDial(0, 0, 2, Trend.of(0, 0)));
+    }
+
+    @Test
     void snapshot_peopleInvolvedUnionsAllActsAndCountsMembers() {
 
         // given alice talks, bob proposes a topic, carol captures an artifact and dan votes
@@ -260,7 +279,7 @@ class HealthServiceTest {
         var actual = sut().snapshot("backend-guild", 90);
 
         // then a count of people, never a share of members
-        assertThat(actual.people()).isEqualTo(new HealthSnapshot.PeopleDial(4, 2, Trend.of(4, 0)));
+        assertThat(actual.people()).isEqualTo(new HealthSnapshot.PeopleDial(4, 2, 0, Trend.of(4, 0)));
         assertThat(actual.curation()).isEqualTo(new HealthSnapshot.CurationDial(2, 0.5));
     }
 
@@ -437,7 +456,7 @@ class HealthServiceTest {
         assertThat(actual.cadence().rhythm()).isEqualTo(CadenceStatus.DORMANT);
         assertThat(actual.cadence().status()).isEqualTo(Status.of(StatusCode.DORMANT));
         assertThat(actual.cadence().nextSessionAt()).isNull();
-        assertThat(actual.people()).isEqualTo(new HealthSnapshot.PeopleDial(0, 0, Trend.of(0, 0)));
+        assertThat(actual.people()).isEqualTo(new HealthSnapshot.PeopleDial(0, 0, 0, Trend.of(0, 0)));
         assertThat(actual.curation()).isEqualTo(new HealthSnapshot.CurationDial(0, 0.0));
         assertThat(actual.reuse().status()).isEqualTo(Status.of(StatusCode.NOTHING_OPENED));
         assertThat(actual.series().talks()).containsExactlyElementsOf(TWELVE_ZEROS);

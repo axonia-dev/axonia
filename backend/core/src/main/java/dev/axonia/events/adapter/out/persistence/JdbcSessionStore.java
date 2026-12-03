@@ -132,6 +132,7 @@ public class JdbcSessionStore implements SessionStore {
                 .notes(entity.getNotes()).recordingUrl(entity.getRecordingUrl()).location(entity.getLocation())
                 .joinUrl(entity.getJoinUrl()).joiningDetails(entity.getJoiningDetails()).closedAt(entity.getClosedAt())
                 .wrapUpReleaseAt(entity.getWrapUpReleaseAt()).upcomingReleaseAt(entity.getUpcomingReleaseAt())
+                .guestCount(entity.getGuestCount()).audienceRecordedAt(entity.getAudienceRecordedAt())
                 .sections(RecordMapping.list(entity.getSections(), JdbcSessionStore::toSectionRecord))
                 .createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).version(entity.getVersion()).build();
     }
@@ -146,7 +147,8 @@ public class JdbcSessionStore implements SessionStore {
                 .notes(session.getNotes()).recordingUrl(session.getRecordingUrl()).location(session.getLocation())
                 .joinUrl(session.getJoinUrl()).joiningDetails(session.getJoiningDetails())
                 .closedAt(session.getClosedAt()).wrapUpReleaseAt(session.getWrapUpReleaseAt())
-                .upcomingReleaseAt(session.getUpcomingReleaseAt())
+                .upcomingReleaseAt(session.getUpcomingReleaseAt()).guestCount(session.getGuestCount())
+                .audienceRecordedAt(session.getAudienceRecordedAt())
                 .sections(RecordMapping.list(session.getSections(), JdbcSessionStore::toSectionEntity))
                 .createdAt(session.getCreatedAt()).updatedAt(session.getUpdatedAt()).version(session.getVersion())
                 .build();

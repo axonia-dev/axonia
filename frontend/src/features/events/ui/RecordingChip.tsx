@@ -61,9 +61,7 @@ export function RecordingChip({ slug, session, canManage }: Readonly<Props>) {
       </button>
       <FollowUpDialog
         slug={slug}
-        sessionId={session.id}
-        recordingUrl={session.recordingUrl}
-        notes={session.notes}
+        session={session}
         isOpen={open}
         onOpenChange={setOpen}
       />

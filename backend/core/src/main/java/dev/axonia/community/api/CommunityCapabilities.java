@@ -12,4 +12,6 @@ public interface CommunityCapabilities {
     boolean canCreditContributions(long communityId, String userId);
 
     boolean canViewHealth(long communityId, String userId);
+
+    boolean canViewAudience(long communityId, String userId);
 }

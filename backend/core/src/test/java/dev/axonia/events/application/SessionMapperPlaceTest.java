@@ -23,6 +23,7 @@ import dev.axonia.events.domain.SessionRecord;
 import dev.axonia.events.domain.SessionRecordMother;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -56,7 +57,7 @@ class SessionMapperPlaceTest {
     void wire() {
 
         sut = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
     }
 
     private static final MeetingPlace STANDING = new MeetingPlace("Aurora room, HQ",

@@ -15,18 +15,19 @@ import dev.axonia.shared.api.personaldata.TableFootprint;
 /**
  * A session's schedule is community history and outlives whoever ran it, so every person named on it -
  * {@code topic.proposer_user_id}, {@code community_session.facilitator_user_id}, {@code topic_vote.user_id},
- * {@code session_attendance.user_id}, {@code event_slot_presenter.user_id}, {@code action_item.raised_by_user_id} and
- * {@code action_item_checkpoint.decided_by_user_id} - is anonymised in place rather than taking the row with them.
- * {@code event_slot_presenter} is the one exception to "in place": a presenter row for a slot whose session has not
- * happened yet is not history at all, so {@link EventsMemberDataEraser} deletes that row outright rather than
- * anonymising it, and only a past presenter row is anonymised as declared here. {@code action_item.assignee_user_id} is
- * different in kind: it is a live pointer to whoever the item is currently dispatched to, not a historical fact, so it
- * is cleared rather than anonymised - unless the item is no longer {@code OPEN}, at which point there is nothing left
- * to honour and the assignment is community history like everything else, so it is anonymised instead of cleared. The
- * structural tables - sections, series, slots and their tag children - describe the shape of a session or series, not a
- * person, and carry nothing personal. {@code location}, {@code join_url} and {@code joining_details}, on the series and
- * on the session alike, are where a community meets rather than a fact about anybody who attends, so they are declared
- * not personal on both, exactly as {@code recording_url} already is.
+ * {@code session_attendance.user_id}, {@code session_audience.user_id}, {@code event_slot_presenter.user_id},
+ * {@code action_item.raised_by_user_id} and {@code action_item_checkpoint.decided_by_user_id} - is anonymised in place
+ * rather than taking the row with them. {@code event_slot_presenter} is the one exception to "in place": a presenter
+ * row for a slot whose session has not happened yet is not history at all, so {@link EventsMemberDataEraser} deletes
+ * that row outright rather than anonymising it, and only a past presenter row is anonymised as declared here.
+ * {@code action_item.assignee_user_id} is different in kind: it is a live pointer to whoever the item is currently
+ * dispatched to, not a historical fact, so it is cleared rather than anonymised - unless the item is no longer
+ * {@code OPEN}, at which point there is nothing left to honour and the assignment is community history like everything
+ * else, so it is anonymised instead of cleared. The structural tables - sections, series, slots and their tag children
+ * - describe the shape of a session or series, not a person, and carry nothing personal. {@code location},
+ * {@code join_url} and {@code joining_details}, on the series and on the session alike, are where a community meets
+ * rather than a fact about anybody who attends, so they are declared not personal on both, exactly as
+ * {@code recording_url} already is.
  *
  * <p>
  * Each of the three split columns is declared under every disposition it actually carries, not just the common one.
@@ -51,10 +52,11 @@ public class EventsPersonalDataFootprint implements PersonalDataFootprint {
     @Override
     public List<TableFootprint> tables() {
 
-        return List.of(topic(), topicVote(), sessionAttendance(), communitySession(), eventSlotPresenter(),
-                eventSection(), eventSectionType(), eventSeries(), eventSeriesSectionType(), eventSlot(), topicTag(),
-                eventSlotTag(), topicSpeaker(), calendarSubscription(), actionItem(), actionItemTag(),
-                actionItemCheckpoint(), sessionFeedback(), sessionFeedbackImport(), sessionFeedbackImportAnswer());
+        return List.of(topic(), topicVote(), sessionAttendance(), sessionAudience(), communitySession(),
+                eventSlotPresenter(), eventSection(), eventSectionType(), eventSeries(), eventSeriesSectionType(),
+                eventSlot(), topicTag(), eventSlotTag(), topicSpeaker(), calendarSubscription(), actionItem(),
+                actionItemTag(), actionItemCheckpoint(), sessionFeedback(), sessionFeedbackImport(),
+                sessionFeedbackImportAnswer());
     }
 
     private TableFootprint topic() {
@@ -79,6 +81,15 @@ public class EventsPersonalDataFootprint implements PersonalDataFootprint {
     private TableFootprint sessionAttendance() {
 
         return TableFootprint.builder().table("session_attendance").category(DataCategory.HOW_YOU_TAKE_PART)
+                .personal(List.of(new ColumnFootprint("user_id", Classification.SUBJECT, Disposition.ANONYMISE)))
+                .notPersonal(Set.of("id", "organization_id", "session_id", "created_at", "updated_at", "version"))
+                .exportedContext(Set.of("created_at", "updated_at")).exportedLabels(Set.of("session", "session_date"))
+                .build();
+    }
+
+    private TableFootprint sessionAudience() {
+
+        return TableFootprint.builder().table("session_audience").category(DataCategory.HOW_YOU_TAKE_PART)
                 .personal(List.of(new ColumnFootprint("user_id", Classification.SUBJECT, Disposition.ANONYMISE)))
                 .notPersonal(Set.of("id", "organization_id", "session_id", "created_at", "updated_at", "version"))
                 .exportedContext(Set.of("created_at", "updated_at")).exportedLabels(Set.of("session", "session_date"))
@@ -125,7 +136,8 @@ public class EventsPersonalDataFootprint implements PersonalDataFootprint {
                 .notPersonal(Set.of("id", "organization_id", "series_id", "community_id", "status", "scheduled_at",
                         "has_time", "time_zone", "duration_minutes", "notes", "recording_url", "location", "join_url",
                         "joining_details", "created_at", "updated_at", "version", "occurrence_date", "title",
-                        "closed_at", "wrap_up_release_at", "upcoming_release_at"))
+                        "closed_at", "wrap_up_release_at", "upcoming_release_at", "guest_count",
+                        "audience_recorded_at"))
                 .exportedContext(Set.of("status", "scheduled_at", "has_time", "time_zone", "duration_minutes", "notes",
                         "recording_url", "location", "join_url", "joining_details", "occurrence_date", "title",
                         "closed_at", "created_at", "updated_at"))

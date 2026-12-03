@@ -70,6 +70,8 @@ class EventsPersonalDataExporterTest extends FootprintTestSupport {
         seedVote(NEIGHBOUR, proposedByTarget);
         seedAttendance(TARGET, sessionId);
         seedAttendance(NEIGHBOUR, sessionId);
+        seedAudience(TARGET, sessionId);
+        seedAudience(NEIGHBOUR, sessionId);
         seedFeedback(TARGET, sessionId);
         seedFeedback(NEIGHBOUR, sessionId);
         seedPresenter(TARGET, slotId);
@@ -89,6 +91,7 @@ class EventsPersonalDataExporterTest extends FootprintTestSupport {
         assertThat(onlyRow(fragment, "community_session")).containsEntry("facilitator_user_id", TARGET);
         assertThat(onlyRow(fragment, "topic_vote")).containsEntry("user_id", TARGET);
         assertThat(onlyRow(fragment, "session_attendance")).containsEntry("user_id", TARGET);
+        assertThat(onlyRow(fragment, "session_audience")).containsEntry("user_id", TARGET);
         assertThat(onlyRow(fragment, "session_feedback")).containsEntry("user_id", TARGET);
         assertThat(onlyRow(fragment, "event_slot_presenter")).containsEntry("user_id", TARGET);
         assertThat(onlyRow(fragment, "calendar_subscription")).containsEntry("user_id", TARGET);
@@ -112,6 +115,8 @@ class EventsPersonalDataExporterTest extends FootprintTestSupport {
                 "created_at", "updated_at", "community");
         assertThat(onlyRow(fragment, "topic_vote")).containsOnlyKeys("user_id", "created_at", "updated_at", "topic");
         assertThat(onlyRow(fragment, "session_attendance")).containsOnlyKeys("user_id", "created_at", "updated_at",
+                "session", "session_date");
+        assertThat(onlyRow(fragment, "session_audience")).containsOnlyKeys("user_id", "created_at", "updated_at",
                 "session", "session_date");
         assertThat(onlyRow(fragment, "session_feedback")).containsOnlyKeys("user_id", "enjoyed", "learned",
                 "created_at", "updated_at", "session", "session_date");
@@ -142,6 +147,7 @@ class EventsPersonalDataExporterTest extends FootprintTestSupport {
         assertThat(onlyRow(fragment, "topic")).containsEntry("community", COMMUNITY_NAME);
         assertThat(onlyRow(fragment, "topic_vote")).containsEntry("topic", TOPIC_TITLE);
         assertThat(onlyRow(fragment, "session_attendance")).containsEntry("session", SESSION_TITLE);
+        assertThat(onlyRow(fragment, "session_audience")).containsEntry("session", SESSION_TITLE);
         assertThat(onlyRow(fragment, "session_attendance").get("session_date")).hasToString(OCCURRENCE.toString());
         assertThat(onlyRow(fragment, "session_feedback")).containsEntry("session", SESSION_TITLE)
                 .containsEntry("enjoyed", 9).containsEntry("learned", 7);
@@ -205,6 +211,7 @@ class EventsPersonalDataExporterTest extends FootprintTestSupport {
         assertThat(rowsOf(fragment, "community_session")).hasSize(2);
         assertThat(rowsOf(fragment, "topic_vote")).hasSize(2);
         assertThat(rowsOf(fragment, "session_attendance")).hasSize(2);
+        assertThat(rowsOf(fragment, "session_audience")).hasSize(2);
         assertThat(rowsOf(fragment, "session_feedback")).isEmpty();
         assertThat(rowsOf(fragment, "event_slot_presenter")).hasSize(2);
         assertThat(rowsOf(fragment, "calendar_subscription")).hasSize(2);
@@ -240,6 +247,7 @@ class EventsPersonalDataExporterTest extends FootprintTestSupport {
         var actionItemId = seedActionItem(ACTION_ITEM_TITLE, user, user, sessionId);
         seedVote(user, topicId);
         seedAttendance(user, sessionId);
+        seedAudience(user, sessionId);
         seedFeedback(user, sessionId);
         seedPresenter(user, seedSlot(sessionId));
         seedSubscription(user, user + "-subscription-hash");
@@ -374,6 +382,14 @@ class EventsPersonalDataExporterTest extends FootprintTestSupport {
 
         jdbc.update(
                 "INSERT INTO session_attendance (organization_id, session_id, user_id, created_at, updated_at, "
+                        + "version) VALUES (:org, :sessionId, :user, now(), now(), 0)",
+                Map.of("org", ORG, "sessionId", forSessionId, "user", user));
+    }
+
+    private void seedAudience(String user, Long forSessionId) {
+
+        jdbc.update(
+                "INSERT INTO session_audience (organization_id, session_id, user_id, created_at, updated_at, "
                         + "version) VALUES (:org, :sessionId, :user, now(), now(), 0)",
                 Map.of("org", ORG, "sessionId", forSessionId, "user", user));
     }

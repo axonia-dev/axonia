@@ -93,6 +93,7 @@ describe("httpCommunityGateway policies", () => {
       canInviteMembers: false,
       canManageCommunication: false,
       canCreditContributions: false,
+      canViewAudience: false,
     };
     fetchSpy.mockResolvedValue(jsonResponse(policy));
 
@@ -121,6 +122,7 @@ describe("httpCommunityGateway policies", () => {
       canInviteMembers: false,
       canManageCommunication: false,
       canCreditContributions: false,
+      canViewAudience: false,
     };
     fetchSpy.mockResolvedValue(jsonResponse(policy));
 

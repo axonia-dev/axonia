@@ -195,8 +195,8 @@ class CommunityPolicyServiceTest {
         var actual = sut.getManagementPolicy("backend-guild");
 
         // then
-        assertThat(actual)
-                .isEqualTo(new ManagementPolicy(false, false, true, false, false, false, false, false, false, false));
+        assertThat(actual).isEqualTo(
+                new ManagementPolicy(false, false, true, false, false, false, false, false, false, false, false));
     }
 
     @Test
@@ -287,12 +287,12 @@ class CommunityPolicyServiceTest {
         when(communityStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // when
-        var actual = sut.updateManagementPolicy("backend-guild",
-                new UpdateManagementPolicyRequest(true, false, true, false, true, false, false, false, false, false));
+        var actual = sut.updateManagementPolicy("backend-guild", new UpdateManagementPolicyRequest(true, false, true,
+                false, true, false, false, false, false, false, false));
 
         // then
-        assertThat(actual)
-                .isEqualTo(new ManagementPolicy(true, false, true, false, true, false, false, false, false, false));
+        assertThat(actual).isEqualTo(
+                new ManagementPolicy(true, false, true, false, true, false, false, false, false, false, false));
         verify(membershipAuthorizer).requireOrganizer("default", 1L, "dev-user");
     }
 
@@ -304,9 +304,8 @@ class CommunityPolicyServiceTest {
                 .thenThrow(new NotFoundException("Community not found: test"));
 
         // when / then
-        assertThatThrownBy(() -> sut.updateManagementPolicy("missing",
-                new UpdateManagementPolicyRequest(true, true, true, true, true, false, false, false, false, false)))
-                .isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> sut.updateManagementPolicy("missing", new UpdateManagementPolicyRequest(true, true,
+                true, true, true, false, false, false, false, false, false))).isInstanceOf(NotFoundException.class);
     }
 
     @Test
@@ -319,8 +318,8 @@ class CommunityPolicyServiceTest {
         when(communityStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // when
-        var updated = sut.updateManagementPolicy("backend-guild",
-                new UpdateManagementPolicyRequest(false, false, false, false, false, true, true, false, false, false));
+        var updated = sut.updateManagementPolicy("backend-guild", new UpdateManagementPolicyRequest(false, false, false,
+                false, false, true, true, false, false, false, false));
 
         // then
         assertThat(updated.canCurateTags()).isTrue();
@@ -337,8 +336,8 @@ class CommunityPolicyServiceTest {
         when(communityStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // when
-        var updated = sut.updateManagementPolicy("backend-guild",
-                new UpdateManagementPolicyRequest(false, false, false, false, false, false, false, true, false, false));
+        var updated = sut.updateManagementPolicy("backend-guild", new UpdateManagementPolicyRequest(false, false, false,
+                false, false, false, false, true, false, false, false));
 
         // then
         assertThat(updated.canInviteMembers()).isTrue();
@@ -354,11 +353,29 @@ class CommunityPolicyServiceTest {
         when(communityStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // when
-        var updated = sut.updateManagementPolicy("backend-guild",
-                new UpdateManagementPolicyRequest(false, false, false, false, false, false, false, false, false, true));
+        var updated = sut.updateManagementPolicy("backend-guild", new UpdateManagementPolicyRequest(false, false, false,
+                false, false, false, false, false, false, true, false));
 
         // then
         assertThat(updated.canCreditContributions()).isTrue();
+    }
+
+    @Test
+    void updateManagementPolicy_roundTripsViewAudienceAxis() {
+
+        // given
+        when(currentUser.userId()).thenReturn("dev-user");
+        var entity = CommunityRecordMother.any().id(1L).build();
+        when(communities.findBySlugOrThrow("default", "backend-guild")).thenReturn(entity);
+        when(communityStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // when
+        var updated = sut.updateManagementPolicy("backend-guild", new UpdateManagementPolicyRequest(false, false, false,
+                false, false, false, false, false, false, false, true));
+
+        // then
+        assertThat(updated.canViewAudience()).isTrue();
+        assertThat(ManagementPolicy.curated().canViewAudience()).isFalse();
     }
 
     @Test

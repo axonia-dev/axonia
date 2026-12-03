@@ -10,6 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import dev.axonia.events.application.port.out.AttendanceStore;
@@ -27,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -188,5 +190,83 @@ class AttendanceServiceTest {
 
         // when / then
         assertThatThrownBy(() -> sut.list(9L, Pageable.unpaged())).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void list_heldSessionShowsAClosedCommunityMemberOnlyTheirOwnSignal() {
+
+        // given
+        when(sessionStore.findByOrganizationIdAndId("default", 9L))
+                .thenReturn(Optional.of(SessionRecordMother.any().id(9L).communityId(1L).status("HELD").build()));
+        when(communityAccess.canViewAudience(1L, "alice")).thenReturn(false);
+        var own = AttendanceRecord.builder().id(1L).organizationId("default").sessionId(9L).userId("alice").build();
+        when(attendanceStore.findByOrganizationIdAndSessionIdAndUserId("default", 9L, "alice"))
+                .thenReturn(Optional.of(own));
+
+        // when
+        var actual = sut.list(9L, Pageable.unpaged());
+
+        // then
+        assertThat(actual.getContent()).extracting("userId").containsExactly("alice");
+        assertThat(actual.getTotalElements()).isOne();
+        verify(attendanceStore, never()).findByOrganizationIdAndSessionId(any(), any(), any());
+    }
+
+    @Test
+    void list_heldSessionShowsAClosedCommunityMemberTheirOwnSignalOnTheFirstPageOnly() {
+
+        // given
+        when(sessionStore.findByOrganizationIdAndId("default", 9L))
+                .thenReturn(Optional.of(SessionRecordMother.any().id(9L).communityId(1L).status("HELD").build()));
+        when(communityAccess.canViewAudience(1L, "alice")).thenReturn(false);
+        var own = AttendanceRecord.builder().id(1L).organizationId("default").sessionId(9L).userId("alice").build();
+        when(attendanceStore.findByOrganizationIdAndSessionIdAndUserId("default", 9L, "alice"))
+                .thenReturn(Optional.of(own));
+
+        // when
+        var first = sut.list(9L, PageRequest.of(0, 20));
+        var second = sut.list(9L, PageRequest.of(1, 20));
+
+        // then
+        assertThat(first.getContent()).extracting("userId").containsExactly("alice");
+        assertThat(first.getTotalElements()).isOne();
+        assertThat(second.getContent()).isEmpty();
+        assertThat(second.getTotalElements()).isOne();
+    }
+
+    @Test
+    void list_heldSessionWithNoOwnSignalIsEmptyForAClosedCommunityMember() {
+
+        // given
+        when(sessionStore.findByOrganizationIdAndId("default", 9L))
+                .thenReturn(Optional.of(SessionRecordMother.any().id(9L).communityId(1L).status("HELD").build()));
+        when(communityAccess.canViewAudience(1L, "alice")).thenReturn(false);
+        when(attendanceStore.findByOrganizationIdAndSessionIdAndUserId("default", 9L, "alice"))
+                .thenReturn(Optional.empty());
+
+        // when
+        var actual = sut.list(9L, Pageable.unpaged());
+
+        // then
+        assertThat(actual.getContent()).isEmpty();
+        assertThat(actual.getTotalElements()).isZero();
+    }
+
+    @Test
+    void list_heldSessionShowsEveryoneToAnAllowedCaller() {
+
+        // given
+        when(sessionStore.findByOrganizationIdAndId("default", 9L))
+                .thenReturn(Optional.of(SessionRecordMother.any().id(9L).communityId(1L).status("HELD").build()));
+        when(communityAccess.canViewAudience(1L, "alice")).thenReturn(true);
+        var bob = AttendanceRecord.builder().id(2L).organizationId("default").sessionId(9L).userId("bob").build();
+        when(attendanceStore.findByOrganizationIdAndSessionId("default", 9L, Pageable.unpaged()))
+                .thenReturn(new PageImpl<>(List.of(bob)));
+
+        // when
+        var actual = sut.list(9L, Pageable.unpaged());
+
+        // then
+        assertThat(actual.getContent()).extracting("userId").containsExactly("bob");
     }
 }

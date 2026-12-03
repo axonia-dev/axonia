@@ -37,6 +37,7 @@ function access(overrides?: Partial<ManagementAccess>): ManagementAccess {
     invite: true,
     communication: true,
     credit: true,
+    audience: true,
     any: true,
     member: true,
     isLoading: false,

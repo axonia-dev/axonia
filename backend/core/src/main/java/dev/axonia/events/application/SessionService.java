@@ -74,6 +74,7 @@ public class SessionService implements Sessions {
     private final SectionTypeCatalog sectionTypeCatalog;
     private final FacilitatorResolver facilitatorResolver;
     private final WrapUpReleasePolicy wrapUpReleasePolicy;
+    private final AudienceWriter audienceWriter;
 
     @Transactional
     public Session materialize(Long seriesId) {
@@ -264,8 +265,10 @@ public class SessionService implements Sessions {
         requireHeld(session, "Follow-up can only be recorded after the session is held");
         var sections = Objects.requireNonNullElse(session.getSections(), List.<SectionRecord>of());
 
-        var saved = sessionStore.save(session.toBuilder().notes(Objects.requireNonNullElse(request.notes(), ""))
-                .recordingUrl(Objects.requireNonNullElse(request.recordingUrl(), "")).build());
+        var followedUp = session.toBuilder().notes(Objects.requireNonNullElse(request.notes(), ""))
+                .recordingUrl(Objects.requireNonNullElse(request.recordingUrl(), "")).build();
+        var saved = sessionStore
+                .save(request.audience() == null ? followedUp : audienceWriter.record(followedUp, request.audience()));
 
         // The talk happened, so it is done. There is no longer an action-shaped exception here: an action item
         // never occupied a slot, and is answered through the decisions below instead.
@@ -275,7 +278,7 @@ public class SessionService implements Sessions {
                         .ifPresent(t -> topicStore.save(t.toBuilder().status(TopicStatus.DONE).build())));
 
         checkpointDecisionPass.apply(session, request.decisions(), currentUser.userId(), clock.instant());
-        return sessionMapper.toSession(saved);
+        return sessionMapper.toSessionDetail(saved);
     }
 
     @Override

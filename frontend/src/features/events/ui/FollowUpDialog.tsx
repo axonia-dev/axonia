@@ -13,13 +13,17 @@ import type {
   CheckpointOutcome,
 } from "@/features/events/domain/action-item";
 import type { ActionItemListParams } from "@/features/events/domain/events-gateway";
+import type { Session } from "@/features/events/domain/session";
+import { AudienceSection } from "@/features/events/ui/AudienceSection";
 import { CheckpointOutcomeList } from "@/features/events/ui/CheckpointOutcomeList";
+import {
+  audienceProblem,
+  useAudienceDraft,
+} from "@/features/events/ui/use-audience-draft";
 
 interface Fields {
   slug: string;
-  sessionId: number;
-  recordingUrl: string | null;
-  notes: string | null;
+  session: Session;
 }
 
 /** What this session owes an answer on: open only - an item already settled is not pinned here
@@ -41,7 +45,7 @@ interface Props extends Fields {
 }
 
 /**
- * Where an organizer puts the recording and their own note about a held session.
+ * Where an organizer puts the recording, their own note and the audience of a held session.
  *
  * Controlled rather than carrying its own trigger: it is opened from the facts strip when a
  * session has no recording yet, and from the session's actions menu once it has one, and a
@@ -49,9 +53,7 @@ interface Props extends Fields {
  */
 export function FollowUpDialog({
   slug,
-  sessionId,
-  recordingUrl,
-  notes,
+  session,
   isOpen,
   onOpenChange,
 }: Readonly<Props>) {
@@ -62,13 +64,7 @@ export function FollowUpDialog({
       title="After the session"
     >
       {({ close }) => (
-        <FollowUpForm
-          slug={slug}
-          sessionId={sessionId}
-          recordingUrl={recordingUrl}
-          notes={notes}
-          onDone={close}
-        />
+        <FollowUpForm slug={slug} session={session} onDone={close} />
       )}
     </Dialog>
   );
@@ -128,18 +124,14 @@ function OpenPoints({
   );
 }
 
-function FollowUpForm({
-  slug,
-  sessionId,
-  recordingUrl,
-  notes,
-  onDone,
-}: Readonly<FormProps>) {
-  const [url, setUrl] = useState(recordingUrl ?? "");
-  const [note, setNote] = useState(notes ?? "");
+function FollowUpForm({ slug, session, onDone }: Readonly<FormProps>) {
+  const sessionId = session.id;
+  const [url, setUrl] = useState(session.recordingUrl ?? "");
+  const [note, setNote] = useState(session.notes ?? "");
   const [outcomes, setOutcomes] = useState<Record<number, CheckpointOutcome>>(
     {},
   );
+  const audience = useAudienceDraft(session);
   const record = useRecordFollowUp(slug, sessionId);
   const {
     data,
@@ -149,10 +141,11 @@ function FollowUpForm({
   const openItems = data?.content ?? [];
   const openItemCount = data?.totalElements ?? openItems.length;
   const decisionsUnknown = itemsPending || itemsFailed;
+  const held = decisionsUnknown || audienceProblem(audience.draft) !== null;
 
   function handleSubmit(event: SyntheticEvent) {
     event.preventDefault();
-    if (decisionsUnknown) {
+    if (held) {
       return;
     }
     const decisions = openItems.map((item) => ({
@@ -160,7 +153,12 @@ function FollowUpForm({
       outcome: outcomes[item.id] ?? ("CARRIED" as const),
     }));
     record.mutate(
-      { recordingUrl: url.trim(), notes: note.trim(), decisions },
+      {
+        recordingUrl: url.trim(),
+        notes: note.trim(),
+        decisions,
+        ...(audience.toSave === undefined ? {} : { audience: audience.toSave }),
+      },
       { onSuccess: onDone },
     );
   }
@@ -181,6 +179,12 @@ function FollowUpForm({
         rows={4}
         placeholder="What came out of the session."
       />
+      <AudienceSection
+        slug={slug}
+        session={session}
+        draft={audience.draft}
+        onChange={audience.change}
+      />
       <OpenPoints
         isPending={itemsPending}
         isError={itemsFailed}
@@ -194,7 +198,7 @@ function FollowUpForm({
         <Button variant="ghost" onPress={onDone}>
           Cancel
         </Button>
-        <Button type="submit" isDisabled={record.isPending || decisionsUnknown}>
+        <Button type="submit" isDisabled={record.isPending || held}>
           Save
         </Button>
       </DialogFooter>

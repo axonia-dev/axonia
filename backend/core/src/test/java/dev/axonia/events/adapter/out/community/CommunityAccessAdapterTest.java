@@ -157,6 +157,16 @@ class CommunityAccessAdapterTest {
     }
 
     @Test
+    void canViewAudience_delegatesToCommunityCapabilities() {
+
+        // given
+        when(communityCapabilities.canViewAudience(7L, "dev-user")).thenReturn(true);
+
+        // when / then
+        assertThat(sut.canViewAudience(7L, "dev-user")).isTrue();
+    }
+
+    @Test
     void topicManagementPolicy_delegatesToCommunityService() {
 
         // given

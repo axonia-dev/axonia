@@ -159,6 +159,21 @@ describe("recapOf", () => {
     expect(recap(session)?.presenterUserIds).toEqual(["carol", "bob", "dana"]);
   });
 
+  it("counts the recorded audience once there is one", () => {
+    const audience = {
+      recorded: true,
+      attendedCount: 14,
+      selfAttended: false,
+      people: null,
+      guests: null,
+    };
+    expect(recap(held({ attendeeCount: 3, audience })).attendeeCount).toBe(14);
+  });
+
+  it("falls back to who said they would go before an audience is recorded", () => {
+    expect(recap(held({ attendeeCount: 3 })).attendeeCount).toBe(3);
+  });
+
   it("reads as fresh while the session is recent", () => {
     expect(recap(held({ scheduledAt: "2026-09-15T18:00:00Z" }))?.stale).toBe(
       false,

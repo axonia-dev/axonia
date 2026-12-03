@@ -46,10 +46,20 @@ function NextFact({
   );
 }
 
+/** Shown only when some held session's presence is unknown, so a low count never reads as an empty room. */
+function UnrecordedNote({ sessions }: Readonly<{ sessions: number }>) {
+  if (sessions === 0) return null;
+  return (
+    <p className="text-muted-foreground mt-3 text-xs">
+      Audience not recorded for {plural(sessions, "session")}
+    </p>
+  );
+}
+
 export function AlivePanel({
   snapshot,
 }: Readonly<{ snapshot: HealthSnapshot }>) {
-  const { cadence, membershipGrowth, engagement } = snapshot;
+  const { cadence, membershipGrowth, engagement, interest, people } = snapshot;
   return (
     <Panel
       id="alive"
@@ -91,7 +101,14 @@ export function AlivePanel({
           }
           caption={`${pluralWord(engagement.loves, "love")} given`}
         />
+        <Fact
+          small
+          value={interest.people}
+          trend={<TrendNote current={interest.people} trend={interest.trend} />}
+          caption="said they would go"
+        />
       </Facts>
+      <UnrecordedNote sessions={people.unrecordedSessions} />
     </Panel>
   );
 }

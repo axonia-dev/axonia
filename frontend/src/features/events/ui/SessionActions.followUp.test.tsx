@@ -22,6 +22,9 @@ vi.mock("@/features/events/api/use-sessions", () => ({
   useSkipOccurrence: vi.fn(),
 }));
 vi.mock("@/features/events/api/use-session");
+vi.mock("@/features/events/api/use-going", () => ({
+  useGoing: () => ({ data: [], isPending: false, isError: false }),
+}));
 vi.mock("@/features/events/api/use-action-items", () => ({
   useActionItems: () => ({ data: undefined }),
 }));

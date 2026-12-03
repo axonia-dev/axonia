@@ -65,6 +65,10 @@ public final class OpenSeed {
                         + "version) VALUES (:org, :sessionId, 'layer3-user', now(), now(), 0)",
                 Map.of("org", ORG, "sessionId", sessionId));
         jdbc.update(
+                "INSERT INTO session_audience (organization_id, session_id, user_id, created_at, updated_at, "
+                        + "version) VALUES (:org, :sessionId, 'layer3-user', now(), now(), 0)",
+                Map.of("org", ORG, "sessionId", sessionId));
+        jdbc.update(
                 "INSERT INTO session_feedback (organization_id, session_id, user_id, enjoyed, learned, created_at, "
                         + "updated_at, version) VALUES (:org, :sessionId, 'layer3-user', 9, 7, now(), now(), 0)",
                 Map.of("org", ORG, "sessionId", sessionId));

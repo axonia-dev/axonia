@@ -8,6 +8,7 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 
+import dev.axonia.events.api.AudienceReferences;
 import dev.axonia.events.api.Session;
 import dev.axonia.events.api.SessionClosureRequest;
 import dev.axonia.shared.api.error.ValidationException;
@@ -27,12 +28,15 @@ class SessionClosureServiceTest {
     @Mock
     private SessionService sessionService;
 
+    @Mock
+    private AudienceWriter audienceWriter;
+
     private SessionClosureService sut;
 
     @BeforeEach
     void wire() {
 
-        sut = new SessionClosureService(sessionService);
+        sut = new SessionClosureService(sessionService, audienceWriter);
     }
 
     @Test
@@ -47,8 +51,40 @@ class SessionClosureServiceTest {
         assertThat(result).isSameAs(detail);
         InOrder order = inOrder(sessionService);
         order.verify(sessionService).close(42L, new CloseSessionRequest(true, false));
-        order.verify(sessionService).recordFollowUp(42L, new FollowUpRequest("Notes", RECORDING, List.of()));
+        order.verify(sessionService).recordFollowUp(42L, new FollowUpRequest("Notes", RECORDING, List.of(), null));
         order.verify(sessionService).getDetail(42L);
+    }
+
+    @Test
+    void resolvesTheAudienceFirstThenRecordsItWithTheFollowUp() {
+
+        // given
+        var references = AudienceReferences.builder().people(List.of("Alice Example")).guests(2).build();
+        var audience = new AudienceRequest(List.of("alice"), 2);
+        when(audienceWriter.resolve(42L, references)).thenReturn(audience);
+
+        // when
+        sut.closeAsHeld(42L, SessionClosureRequest.builder().audience(references).build());
+
+        // then
+        InOrder order = inOrder(audienceWriter, sessionService);
+        order.verify(audienceWriter).resolve(42L, references);
+        order.verify(sessionService).close(42L, new CloseSessionRequest(true, false));
+        order.verify(sessionService).recordFollowUp(42L, new FollowUpRequest(null, null, List.of(), audience));
+    }
+
+    @Test
+    void anUnresolvedAudienceClosesNothing() {
+
+        // given
+        var references = AudienceReferences.builder().people(List.of("Nobody")).build();
+        when(audienceWriter.resolve(42L, references))
+                .thenThrow(new ValidationException("AUDIENCE_UNRESOLVED", "[Nobody]"));
+
+        // when / then
+        assertThatThrownBy(() -> sut.closeAsHeld(42L, SessionClosureRequest.builder().audience(references).build()))
+                .isInstanceOf(ValidationException.class);
+        verifyNoInteractions(sessionService);
     }
 
     @Test
@@ -65,7 +101,7 @@ class SessionClosureServiceTest {
 
         sut.closeAsHeld(42L, SessionClosureRequest.builder().recordingUrl(" ").notes("").build());
 
-        verify(sessionService).recordFollowUp(42L, new FollowUpRequest(null, null, List.of()));
+        verify(sessionService).recordFollowUp(42L, new FollowUpRequest(null, null, List.of(), null));
     }
 
     @Test
@@ -74,7 +110,7 @@ class SessionClosureServiceTest {
         sut.closeAsHeld(42L,
                 SessionClosureRequest.builder().recordingUrl(" " + RECORDING + " ").notes(" Notes ").build());
 
-        verify(sessionService).recordFollowUp(42L, new FollowUpRequest("Notes", RECORDING, List.of()));
+        verify(sessionService).recordFollowUp(42L, new FollowUpRequest("Notes", RECORDING, List.of(), null));
     }
 
     @Test
@@ -104,6 +140,6 @@ class SessionClosureServiceTest {
 
         sut.closeAsHeld(42L, SessionClosureRequest.builder().recordingUrl(longest).build());
 
-        verify(sessionService).recordFollowUp(42L, new FollowUpRequest(null, longest, List.of()));
+        verify(sessionService).recordFollowUp(42L, new FollowUpRequest(null, longest, List.of(), null));
     }
 }

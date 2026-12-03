@@ -261,7 +261,9 @@ public class SessionListReader implements SessionListing {
                 .joinUrl(rs.getString("join_url")).joiningDetails(rs.getString("joining_details"))
                 .timeZone(rs.getString("time_zone")).closedAt(instant(rs, "closed_at"))
                 .wrapUpReleaseAt(instant(rs, "wrap_up_release_at"))
-                .upcomingReleaseAt(instant(rs, "upcoming_release_at")).createdAt(instant(rs, "created_at"))
+                .upcomingReleaseAt(instant(rs, "upcoming_release_at"))
+                .guestCount(rs.getObject("guest_count", Integer.class))
+                .audienceRecordedAt(instant(rs, "audience_recorded_at")).createdAt(instant(rs, "created_at"))
                 .updatedAt(instant(rs, "updated_at")).version(rs.getLong("version")).build();
     }
 
@@ -307,7 +309,8 @@ public class SessionListReader implements SessionListing {
     private static final String ROOTS_SQL = """
             SELECT id, organization_id, series_id, community_id, status, scheduled_at, has_time, occurrence_date,
                    title, duration_minutes, facilitator_user_id, notes, recording_url, location, join_url,
-                   joining_details, time_zone, closed_at, wrap_up_release_at, upcoming_release_at, created_at, updated_at, version
+                   joining_details, time_zone, closed_at, wrap_up_release_at, upcoming_release_at, guest_count,
+                   audience_recorded_at, created_at, updated_at, version
               FROM community_session
              WHERE organization_id = :organizationId AND community_id = :communityId
             """;

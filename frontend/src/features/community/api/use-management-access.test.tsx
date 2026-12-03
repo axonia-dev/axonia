@@ -28,6 +28,7 @@ const closedPolicy = {
   canInviteMembers: false,
   canManageCommunication: false,
   canCreditContributions: false,
+  canViewAudience: false,
 };
 
 function given(
@@ -77,6 +78,7 @@ describe("useManagementAccess", () => {
       invite: true,
       communication: true,
       credit: true,
+      audience: true,
       any: true,
       member: true,
       isLoading: false,
@@ -135,6 +137,7 @@ describe("useManagementAccess", () => {
     invite: false,
     communication: false,
     credit: false,
+    audience: false,
     member: true,
     isLoading: false,
   };
@@ -160,6 +163,7 @@ describe("useManagementAccess", () => {
     { policyKey: "canInviteMembers", accessKey: "invite" },
     { policyKey: "canManageCommunication", accessKey: "communication" },
     { policyKey: "canCreditContributions", accessKey: "credit" },
+    { policyKey: "canViewAudience", accessKey: "audience" },
   ];
 
   it.each(policyGatedAxes)(

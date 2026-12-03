@@ -106,6 +106,8 @@ class EventsMemberDataEraserTest extends FootprintTestSupport {
         seedVote(NEIGHBOUR, topicId);
         seedAttendance(TARGET, sessionId);
         seedAttendance(NEIGHBOUR, neighbourSession);
+        seedAudience(TARGET, sessionId);
+        seedAudience(NEIGHBOUR, neighbourSession);
 
         var counts = eraser.erase(MemberErasure.builder().organizationId(ORG).userId(TARGET).surrogateId(SURROGATE)
                 .erasedAt(ERASED_AT).build());
@@ -118,9 +120,12 @@ class EventsMemberDataEraserTest extends FootprintTestSupport {
         assertThat(proposerOf(topicId)).isEqualTo(NEIGHBOUR);
         assertThat(facilitatorOf(sessionId)).isEqualTo(NEIGHBOUR);
         assertThat(attendeeOf(neighbourSession, NEIGHBOUR)).isEqualTo(1);
+        assertThat(presentAt(sessionId, SURROGATE)).isEqualTo(1);
+        assertThat(presentAt(sessionId, TARGET)).isZero();
+        assertThat(presentAt(neighbourSession, NEIGHBOUR)).isEqualTo(1);
         assertThat(counts.deleted()).isZero();
         assertThat(counts.cleared()).isZero();
-        assertThat(counts.anonymised()).isEqualTo(2);
+        assertThat(counts.anonymised()).isEqualTo(3);
     }
 
     @Test
@@ -478,6 +483,20 @@ class EventsMemberDataEraserTest extends FootprintTestSupport {
     private void seedAttendance(String user, Long sessionId) {
 
         seedAttendance(ORG, user, sessionId);
+    }
+
+    private void seedAudience(String user, Long sessionId) {
+
+        jdbc.update(
+                "INSERT INTO session_audience (organization_id, session_id, user_id, created_at, updated_at, "
+                        + "version) VALUES (:org, :sessionId, :user, now(), now(), 0)",
+                Map.of("org", ORG, "sessionId", sessionId, "user", user));
+    }
+
+    private long presentAt(Long sessionId, String user) {
+
+        return jdbc.queryForObject("SELECT count(*) FROM session_audience WHERE session_id = :id AND user_id = :user",
+                Map.of("id", sessionId, "user", user), Long.class);
     }
 
     private void seedFeedback(String user, Long sessionId) {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { sessionAudienceSchema } from "@/features/events/domain/audience";
 import { meetingPlaceSchema } from "@/features/events/domain/meeting-place";
 import { sectionSchema } from "@/features/events/domain/section";
 
@@ -70,6 +71,8 @@ export const sessionSchema = z.object({
   durationMinutes: z.number().nullable(),
   facilitatorUserId: z.string().nullable(),
   attendeeCount: z.number(),
+  /** Required: the follow-up form reads it to decide whether saving replaces a recorded audience. */
+  audience: sessionAudienceSchema,
   notes: blankAsAbsent,
   recordingUrl: blankAsAbsent,
   /** Where this session meets, already resolved: its own place when it names any part of one,

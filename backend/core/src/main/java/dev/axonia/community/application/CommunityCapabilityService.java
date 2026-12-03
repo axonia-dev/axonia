@@ -68,6 +68,14 @@ public class CommunityCapabilityService implements dev.axonia.community.api.Comm
         return holds(communityId, userId, CommunityRecord::isCanCreditContributions);
     }
 
+    /** Who may see the named audience of a held session, and once held, the named "I'm going" list. */
+    @Override
+    @Transactional(readOnly = true)
+    public boolean canViewAudience(long communityId, String userId) {
+
+        return holds(communityId, userId, CommunityRecord::isCanViewAudience);
+    }
+
     private boolean holds(long communityId, String userId, Predicate<CommunityRecord> axis) {
 
         var organizationId = organizationContext.organizationId();

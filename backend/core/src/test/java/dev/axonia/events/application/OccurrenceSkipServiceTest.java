@@ -42,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -78,7 +79,7 @@ class OccurrenceSkipServiceTest {
     void wire() {
 
         var mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         sut = new OccurrenceSkipService(sessionStore, seriesStore, mapper,
                 new SessionCreation(new UpcomingReleasePolicy(communityAccess, FIXED_CLOCK)), communityAccess,
                 currentUser, organizationContext, eventPublisher, FIXED_CLOCK, actionItemStore);

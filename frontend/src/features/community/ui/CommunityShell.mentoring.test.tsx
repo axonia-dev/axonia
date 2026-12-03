@@ -67,6 +67,7 @@ vi.mock("@/features/community/api/use-management-access", () => ({
     invite: false,
     communication: false,
     credit: false,
+    audience: false,
     any: false,
     member: mentoring.member,
     isLoading: false,

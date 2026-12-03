@@ -17,6 +17,13 @@ const session = {
   durationMinutes: 60,
   facilitatorUserId: "alice",
   attendeeCount: 0,
+  audience: {
+    recorded: false,
+    attendedCount: null,
+    selfAttended: false,
+    people: null,
+    guests: null,
+  },
   notes: null,
   recordingUrl: null,
   place: A_PLACE,

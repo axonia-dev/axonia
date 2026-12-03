@@ -167,6 +167,38 @@ describe("AlivePanel", () => {
     expect(fact("loves given")).toBe("4 same as before loves given");
   });
 
+  it("reads interest as its own figure, worded as intent", () => {
+    // when
+    render(<AlivePanel snapshot={snapshotFixture()} />);
+
+    // then
+    expect(fact("said they would go")).toBe("6 up from 4 said they would go");
+  });
+
+  it("says how many held sessions have no recorded audience", () => {
+    // given
+    const healthy = snapshotFixture();
+    const snapshot = snapshotFixture({
+      people: { ...healthy.people, unrecordedSessions: 2 },
+    });
+
+    // when
+    render(<AlivePanel snapshot={snapshot} />);
+
+    // then
+    expect(
+      screen.getByText("Audience not recorded for 2 sessions"),
+    ).toBeVisible();
+  });
+
+  it("adds no note when every held session has its audience", () => {
+    // when
+    render(<AlivePanel snapshot={snapshotFixture()} />);
+
+    // then
+    expect(screen.queryByText(/audience not recorded/i)).toBeNull();
+  });
+
   it("states its findings beneath its evidence", () => {
     // given
     const snapshot = snapshotFixture({

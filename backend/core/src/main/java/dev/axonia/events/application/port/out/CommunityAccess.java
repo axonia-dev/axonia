@@ -61,6 +61,9 @@ public interface CommunityAccess {
     /** Whether this user may read the community's health, the same right that reveals how a session landed. */
     boolean canViewHealth(long communityId, String userId);
 
+    /** Whether this user may see who attended a held session by name: an organizer, or a member where it is open. */
+    boolean canViewAudience(long communityId, String userId);
+
     /** The community's communication settings, notably the wrap-up grace period, for closing a session. */
     CommunicationSettings communicationSettings(long communityId);
 

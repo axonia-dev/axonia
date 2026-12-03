@@ -214,9 +214,7 @@ export function SessionActions({
       {showFollowUp && (
         <FollowUpDialog
           slug={slug}
-          sessionId={session.id}
-          recordingUrl={session.recordingUrl}
-          notes={session.notes}
+          session={session}
           isOpen={followUpOpen}
           onOpenChange={setFollowUpOpen}
         />

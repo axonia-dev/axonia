@@ -212,4 +212,30 @@ class CommunityCapabilityServiceTest {
         // when / then
         assertThatThrownBy(() -> sut.canCreditContributions(99L, "dev-user")).isInstanceOf(NotFoundException.class);
     }
+
+    @Test
+    void canViewAudience_returnsTrue_whenOrganizerOrAxisOpen() {
+
+        // given
+        when(organizationContext.organizationId()).thenReturn("default");
+        var entity = CommunityRecordMother.any().id(1L).canViewAudience(true).build();
+        when(communities.findByIdOrThrow("default", 1L)).thenReturn(entity);
+        when(membershipAuthorizer.isOrganizerOrOpenMember("default", 1L, "dev-user", true)).thenReturn(true);
+
+        // when / then
+        assertThat(sut.canViewAudience(1L, "dev-user")).isTrue();
+    }
+
+    @Test
+    void canViewAudience_returnsFalse_whenMemberAndAxisClosed() {
+
+        // given
+        when(organizationContext.organizationId()).thenReturn("default");
+        var entity = CommunityRecordMother.any().id(1L).canViewAudience(false).build();
+        when(communities.findByIdOrThrow("default", 1L)).thenReturn(entity);
+        when(membershipAuthorizer.isOrganizerOrOpenMember("default", 1L, "dev-user", false)).thenReturn(false);
+
+        // when / then
+        assertThat(sut.canViewAudience(1L, "dev-user")).isFalse();
+    }
 }

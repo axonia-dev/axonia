@@ -503,6 +503,31 @@ class RlsIsolationTest {
     }
 
     @Test
+    @IsolationProbe("session_audience")
+    void sessionAudienceIsOrganizationIsolated() throws Exception {
+        try (var c = asApp(); var s = c.createStatement()) {
+            // given a person recorded present under 'rls-aud-org'
+            var session = seedHeldSession(s, "rls-aud-org");
+            var seeded = s.executeUpdate("INSERT INTO session_audience (organization_id, session_id, user_id,"
+                    + " created_at, updated_at, version) VALUES ('rls-aud-org', " + session
+                    + ", 'u-rls-present', now(), now(), 0)");
+            s.execute("SET app.current_org = 'acme'");
+
+            // when
+            var otherScope = countOf(s, "SELECT count(*) FROM session_audience WHERE user_id = 'u-rls-present'");
+            var changed = s.executeUpdate("UPDATE session_audience SET version = 1 WHERE user_id = 'u-rls-present'");
+
+            // then
+            assertThat(seeded).isOne();
+            assertThat(otherScope).isZero();
+            assertThat(changed).isZero();
+            assertThatThrownBy(() -> s.execute("INSERT INTO session_audience (organization_id, session_id, user_id,"
+                    + " created_at, updated_at, version) VALUES ('rls-aud-org', " + session
+                    + ", 'u-rls-sneaky', now(), now(), 0)")).hasMessageContaining("row-level security");
+        }
+    }
+
+    @Test
     @IsolationProbe("session_feedback_import")
     void sessionFeedbackImportIsOrganizationIsolated() throws Exception {
         try (var c = asApp(); var s = c.createStatement()) {

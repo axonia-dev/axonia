@@ -86,6 +86,7 @@ function renderHero(memberCount: number) {
     invite: false,
     communication: false,
     credit: false,
+    audience: false,
     any: false,
     member: true,
     isLoading: false,

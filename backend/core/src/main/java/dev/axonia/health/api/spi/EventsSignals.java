@@ -43,8 +43,8 @@ public interface EventsSignals {
     List<BucketCredit> topicCreditsPerBucket(long communityId, Instant from, Instant to, int buckets);
 
     /**
-     * One credit per distinct engaged user per bucket over [from, to): topic votes and attendance, each bucketed by its
-     * own act timestamp.
+     * One credit per distinct engaged user per bucket over [from, to): topic votes, bucketed by the vote, and presence
+     * in a held session's recorded audience, bucketed by the session's start.
      */
     List<BucketCredit> engagementCreditsPerBucket(long communityId, Instant from, Instant to, int buckets);
 
@@ -52,8 +52,17 @@ public interface EventsSignals {
 
     List<SeriesPulse> activeSeries(long communityId);
 
-    /** Members with an engagement act in the window: topic votes or attendance. */
+    /**
+     * People with an engagement act in the window: a topic vote, or presence in the recorded audience of a session held
+     * in it. Saying "I'm going" is intent, not an act, and is read by {@link #interestedUserIds} alone.
+     */
     Set<String> engagedUserIds(long communityId, Instant from, Instant to);
+
+    /** The distinct people who said they would go to a session starting in the window, whatever became of it. */
+    Set<String> interestedUserIds(long communityId, Instant from, Instant to);
+
+    /** Held sessions starting in the window whose audience was never recorded, so their presence is unknown. */
+    int unrecordedSessions(long communityId, Instant from, Instant to);
 
     /**
      * Feedback over sessions held (status HELD) in [from, to) and revealed by {@code now}: a live session once its

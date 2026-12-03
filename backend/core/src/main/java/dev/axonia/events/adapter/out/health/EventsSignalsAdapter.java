@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -163,12 +164,12 @@ class EventsSignalsAdapter implements EventsSignals {
                       AND v.created_at >= :from AND v.created_at < :to
                     UNION ALL
                     SELECT a.user_id,
-                           least(floor(extract(epoch FROM (a.created_at - :from)) / :bucketSeconds),
+                           least(floor(extract(epoch FROM (cs.scheduled_at - :from)) / :bucketSeconds),
                                  :lastBucket)::int
-                    FROM session_attendance a
+                    FROM session_audience a
                     JOIN community_session cs ON a.session_id = cs.id
                     WHERE a.organization_id = :organizationId AND cs.community_id = :communityId
-                      AND a.created_at >= :from AND a.created_at < :to
+                      AND cs.status = 'HELD' AND cs.scheduled_at >= :from AND cs.scheduled_at < :to
                 ) act
                 """;
         return credits(sql, bucketParameters(communityId, from, to, buckets));
@@ -235,13 +236,39 @@ class EventsSignalsAdapter implements EventsSignals {
                       AND v.created_at >= :from AND v.created_at < :to
                     UNION
                     SELECT a.user_id
-                    FROM session_attendance a
+                    FROM session_audience a
                     JOIN community_session cs ON a.session_id = cs.id
                     WHERE a.organization_id = :organizationId AND cs.community_id = :communityId
-                      AND a.created_at >= :from AND a.created_at < :to
+                      AND cs.status = 'HELD' AND cs.scheduled_at >= :from AND cs.scheduled_at < :to
                 ) engaged
                 """;
         return new HashSet<>(jdbc.query(sql, window(communityId, from, to), (rs, rowNum) -> rs.getString("user_id")));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<String> interestedUserIds(long communityId, Instant from, Instant to) {
+
+        var sql = """
+                SELECT DISTINCT a.user_id
+                FROM session_attendance a
+                JOIN community_session cs ON a.session_id = cs.id
+                WHERE a.organization_id = :organizationId AND cs.community_id = :communityId
+                  AND cs.scheduled_at >= :from AND cs.scheduled_at < :to
+                """;
+        return new HashSet<>(jdbc.query(sql, window(communityId, from, to), (rs, rowNum) -> rs.getString("user_id")));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int unrecordedSessions(long communityId, Instant from, Instant to) {
+
+        var sql = """
+                SELECT count(*) FROM community_session
+                WHERE organization_id = :organizationId AND community_id = :communityId AND status = 'HELD'
+                  AND audience_recorded_at IS NULL AND scheduled_at >= :from AND scheduled_at < :to
+                """;
+        return Objects.requireNonNull(jdbc.queryForObject(sql, window(communityId, from, to), Integer.class));
     }
 
     @Override

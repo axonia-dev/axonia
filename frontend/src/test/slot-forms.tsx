@@ -25,6 +25,13 @@ const sessionJson = {
   durationMinutes: 60,
   facilitatorUserId: "u-alice",
   attendeeCount: 0,
+  audience: {
+    recorded: false,
+    attendedCount: null,
+    selfAttended: false,
+    people: null,
+    guests: null,
+  },
   notes: null,
   recordingUrl: null,
   sections: [],

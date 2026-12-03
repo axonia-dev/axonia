@@ -58,6 +58,7 @@ function access(any: boolean): ManagementAccess {
     invite: any,
     communication: any,
     credit: any,
+    audience: any,
     any,
     member: true,
     isLoading: false,

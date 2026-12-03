@@ -39,6 +39,8 @@ import dev.axonia.events.application.ActionItemCloser;
 import dev.axonia.events.application.ActionItemMapper;
 import dev.axonia.events.application.ActionItemReadModel;
 import dev.axonia.events.application.ActionItemService;
+import dev.axonia.events.application.AudienceReader;
+import dev.axonia.events.application.AudienceWriter;
 import dev.axonia.events.application.CheckpointDecisionPass;
 import dev.axonia.events.application.CheckpointResolver;
 import dev.axonia.events.application.CloseSessionRequest;
@@ -81,6 +83,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -182,7 +185,7 @@ class SessionCheckpointPinningTest extends CoreJdbcTestSupport {
     void wireServices() {
 
         var mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         var upcomingReleasePolicy = new UpcomingReleasePolicy(communityAccess, clock);
         var sectionTypeCatalog = new SectionTypeCatalog(sectionTypeStore);
         var facilitatorResolver = new FacilitatorResolver(communityAccess);
@@ -192,7 +195,8 @@ class SessionCheckpointPinningTest extends CoreJdbcTestSupport {
                 actionItemStore, checkpointDecisionPass, mapper, sessionListing, sessionCreation, sessionAuthorizer,
                 communityAccess, currentUser, organizationContext, eventPublisher, clock, upcomingReleasePolicy,
                 new SessionInstant(seriesStore), new UsageCounters(new SimpleMeterRegistry()), sectionTypeCatalog,
-                facilitatorResolver, new WrapUpReleasePolicy(communityAccess, () -> Duration.ofDays(30)));
+                facilitatorResolver, new WrapUpReleasePolicy(communityAccess, () -> Duration.ofDays(30)),
+                mock(AudienceWriter.class));
         occurrenceSkipService = new OccurrenceSkipService(sessionStore, seriesStore, mapper, sessionCreation,
                 communityAccess, currentUser, organizationContext, eventPublisher, clock, actionItemStore);
 

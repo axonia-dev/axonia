@@ -11,6 +11,7 @@ export const managementPolicySchema = z.object({
   canInviteMembers: z.boolean(),
   canManageCommunication: z.boolean(),
   canCreditContributions: z.boolean(),
+  canViewAudience: z.boolean(),
 });
 
 export type ManagementPolicy = z.infer<typeof managementPolicySchema>;
@@ -28,5 +29,6 @@ export function curated(): ManagementPolicy {
     canInviteMembers: false,
     canManageCommunication: false,
     canCreditContributions: false,
+    canViewAudience: false,
   };
 }

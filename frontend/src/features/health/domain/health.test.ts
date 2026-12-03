@@ -35,7 +35,9 @@ const raw = {
     involved: 15,
     members: 2,
     trend: { previous: 11, direction: "UP" },
+    unrecordedSessions: 0,
   },
+  interest: { people: 6, trend: { previous: 4, direction: "UP" } },
   engagement: { loves: 1, trend: { previous: 0, direction: "UP" } },
   membershipGrowth: {
     joins: 2,

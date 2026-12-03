@@ -38,6 +38,12 @@ public class SessionRecord {
     private Instant closedAt;
     private Instant wrapUpReleaseAt;
     private Instant upcomingReleaseAt;
+
+    /** Present people no account could be matched to; null until an audience is recorded. */
+    private Integer guestCount;
+
+    /** When the audience was last recorded, even as empty; null means it never was. */
+    private Instant audienceRecordedAt;
     private List<SectionRecord> sections;
     private Instant createdAt;
     private Instant updatedAt;

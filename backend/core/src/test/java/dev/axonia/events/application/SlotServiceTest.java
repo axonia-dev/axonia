@@ -54,6 +54,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -91,7 +92,7 @@ class SlotServiceTest {
     void wire() {
 
         var mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         var topicLifecycle = new TopicLifecycle(topicStore, new TopicEvidence(eventPublisher),
                 (org, ids) -> Set.copyOf(ids));
         var presenterResolver = new PresenterResolver(communityAccess);
@@ -1052,7 +1053,8 @@ class SlotServiceTest {
                 new TopicLifecycle(topicStore, new TopicEvidence(eventPublisher), (org, ids) -> Set.copyOf(ids)),
                 new dev.axonia.events.application.SessionMapper(communityAccess, messageOutcomePort,
                         new dev.axonia.events.application.SessionBatchLookups(sectionTypeStore, attendanceStore,
-                                seriesStore)),
+                                seriesStore),
+                        mock(AudienceReader.class)),
                 realAuthorizer, communityAccess, currentUser, organizationContext, eventPublisher,
                 new PresenterResolver(communityAccess), new SlotEventPublisher(eventPublisher, topicStore));
 
@@ -1081,7 +1083,8 @@ class SlotServiceTest {
                 new TopicLifecycle(topicStore, new TopicEvidence(eventPublisher), (org, ids) -> Set.copyOf(ids)),
                 new dev.axonia.events.application.SessionMapper(communityAccess, messageOutcomePort,
                         new dev.axonia.events.application.SessionBatchLookups(sectionTypeStore, attendanceStore,
-                                seriesStore)),
+                                seriesStore),
+                        mock(AudienceReader.class)),
                 realAuthorizer, communityAccess, currentUser, organizationContext, eventPublisher,
                 new PresenterResolver(communityAccess), new SlotEventPublisher(eventPublisher, topicStore));
 

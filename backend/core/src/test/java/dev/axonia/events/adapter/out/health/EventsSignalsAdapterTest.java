@@ -101,21 +101,75 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
     }
 
     @Test
-    void engagedUserIds_unionsVotersAndAttendeesInWindow() {
+    void engagedUserIds_unionsVotersAndThePresentAtSessionsHeldInWindow() {
 
-        // given dana votes in window, erin attends in window, frank voted before it
+        // given dana votes in window, erin was present at a session held in window, frank voted before it, gina was
+        // present at a session held before it, and hal only said he was going
         var communityId = community("backend-guild");
-        var seriesId = series(communityId, "ACTIVE", 1, "WEEK");
         var topicId = topic(communityId, "alice", INSIDE);
         vote(topicId, "dana", INSIDE);
         vote(topicId, "frank", BEFORE);
-        attendance(session(seriesId, communityId, "SCHEDULED", INSIDE), "erin", ALSO_INSIDE);
+        present(heldSession(communityId, INSIDE, ALSO_INSIDE), "erin");
+        present(heldSession(communityId, BEFORE, BEFORE), "gina");
+        attendance(heldSession(communityId, ALSO_INSIDE, ALSO_INSIDE), "hal", ALSO_INSIDE);
 
         // when
         var actual = sut.engagedUserIds(communityId, FROM, TO);
 
         // then
         assertThat(actual).containsExactlyInAnyOrder("dana", "erin");
+    }
+
+    @Test
+    void engagedUserIds_presenceAtASessionNotHeldDoesNotCount() {
+
+        // given ivy is in the audience of a session that is no longer held
+        var communityId = community("backend-guild");
+        present(closedSession(communityId, "CANCELLED", INSIDE, INSIDE), "ivy");
+
+        // when
+        var actual = sut.engagedUserIds(communityId, FROM, TO);
+
+        // then
+        assertThat(actual).isEmpty();
+    }
+
+    @Test
+    void interestedUserIds_whoSaidTheyWouldGoToSessionsStartingInWindow() {
+
+        // given erin and hal said they would go to sessions in window, one of them called off, and frank to one before
+        var communityId = community("backend-guild");
+        var otherCommunityId = community("frontend-guild");
+        attendance(oneOffSession(communityId, "SCHEDULED", INSIDE), "erin", BEFORE);
+        attendance(closedSession(communityId, "CANCELLED", ALSO_INSIDE, ALSO_INSIDE), "hal", INSIDE);
+        attendance(oneOffSession(communityId, "SCHEDULED", ALSO_INSIDE), "erin", INSIDE);
+        attendance(oneOffSession(communityId, "HELD", BEFORE), "frank", BEFORE);
+        attendance(oneOffSession(otherCommunityId, "HELD", INSIDE), "trudy", INSIDE);
+
+        // when
+        var actual = sut.interestedUserIds(communityId, FROM, TO);
+
+        // then
+        assertThat(actual).containsExactlyInAnyOrder("erin", "hal");
+    }
+
+    @Test
+    void unrecordedSessions_heldInWindowWithNoRecordedAudience() {
+
+        // given two sessions held in window without an audience, one with an empty recorded audience, one held before
+        // the window, and one scheduled
+        var communityId = community("backend-guild");
+        heldSession(communityId, INSIDE, INSIDE);
+        heldSession(communityId, ALSO_INSIDE, ALSO_INSIDE);
+        recordAudience(heldSession(communityId, ALSO_INSIDE.plusSeconds(3600), ALSO_INSIDE), 0);
+        heldSession(communityId, BEFORE, BEFORE);
+        oneOffSession(communityId, "SCHEDULED", INSIDE);
+
+        // when
+        var actual = sut.unrecordedSessions(communityId, FROM, TO);
+
+        // then
+        assertThat(actual).isEqualTo(2);
     }
 
     @Test
@@ -286,24 +340,26 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
     }
 
     @Test
-    void engagementCreditsPerBucket_oneCreditPerUserPerBucketByTheActsOwnTimestamp() {
+    void engagementCreditsPerBucket_votesByTheirOwnTimestampPresenceByTheSessionsStart() {
 
-        // given bob votes and attends on day 4, dana votes on a day 1 topic on day 9, and strays outside
+        // given bob votes on day 4 and was present at a day 6 session recorded on day 11, dana votes on day 9, carol
+        // only said she was going, and the rest strays outside
         var communityId = community("backend-guild");
         var otherCommunityId = community("frontend-guild");
         var topicId = topic(communityId, "alice", day(1));
-        var sessionId = oneOffSession(communityId, "SCHEDULED", day(0));
         vote(topicId, "bob", day(4));
-        attendance(sessionId, "bob", day(4));
+        present(heldSession(communityId, day(6), day(11)), "bob");
         vote(topicId, "dana", day(9));
-        attendance(sessionId, "mallory", day(13));
-        attendance(oneOffSession(otherCommunityId, "SCHEDULED", day(2)), "trudy", day(2));
+        attendance(heldSession(communityId, day(7), day(7)), "carol", day(7));
+        present(heldSession(communityId, day(13), day(13)), "mallory");
+        present(heldSession(otherCommunityId, day(2), day(2)), "trudy");
 
         // when
         var actual = sut.engagementCreditsPerBucket(communityId, WINDOW_FROM, WINDOW_TO, BUCKETS);
 
         // then
-        assertThat(actual).containsExactlyInAnyOrder(new BucketCredit(4, "bob"), new BucketCredit(9, "dana"));
+        assertThat(actual).containsExactlyInAnyOrder(new BucketCredit(4, "bob"), new BucketCredit(6, "bob"),
+                new BucketCredit(9, "dana"));
     }
 
     @Test
@@ -554,5 +610,20 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
                 VALUES ('default', :sessionId, :userId, :createdAt, now(), 0)
                 """, new MapSqlParameterSource().addValue("sessionId", sessionId).addValue("userId", userId)
                 .addValue("createdAt", Timestamp.from(createdAt)));
+    }
+
+    private void present(long sessionId, String userId) {
+
+        jdbc.update("""
+                INSERT INTO session_audience (organization_id, session_id, user_id, created_at, updated_at, version)
+                VALUES ('default', :sessionId, :userId, now(), now(), 0)
+                """, new MapSqlParameterSource().addValue("sessionId", sessionId).addValue("userId", userId));
+        recordAudience(sessionId, 0);
+    }
+
+    private void recordAudience(long sessionId, int guests) {
+
+        jdbc.update("UPDATE community_session SET guest_count = :guests, audience_recorded_at = now() WHERE id = :id",
+                new MapSqlParameterSource().addValue("guests", guests).addValue("id", sessionId));
     }
 }

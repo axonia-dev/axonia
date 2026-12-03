@@ -40,6 +40,8 @@ import dev.axonia.events.api.ActionItem;
 import dev.axonia.events.api.ActionItems;
 import dev.axonia.events.api.Attendance;
 import dev.axonia.events.api.Attendances;
+import dev.axonia.events.api.AudiencePerson;
+import dev.axonia.events.api.AudienceReferences;
 import dev.axonia.events.api.CreateOneOffRequest;
 import dev.axonia.events.api.FeedbackImportRequest;
 import dev.axonia.events.api.FeedbackImportResult;
@@ -56,6 +58,8 @@ import dev.axonia.events.api.Section;
 import dev.axonia.events.api.SectionTemplate;
 import dev.axonia.events.api.Sections;
 import dev.axonia.events.api.Session;
+import dev.axonia.events.api.SessionAudience;
+import dev.axonia.events.api.SessionAudiences;
 import dev.axonia.events.api.SessionClosure;
 import dev.axonia.events.api.SessionClosureRequest;
 import dev.axonia.events.api.SessionDeletion;
@@ -126,6 +130,9 @@ class WriteToolsTest {
     @Mock
     SessionFeedbackImports sessionFeedbackImports;
 
+    @Mock
+    SessionAudiences sessionAudiences;
+
     /** The community's tags before a write: kubernetes, with k8s merged into it. */
     private static final Pending PENDING = new Pending(
             new TagSnapshot(Set.of("kubernetes"), Map.of("k8s", "kubernetes")));
@@ -144,7 +151,8 @@ class WriteToolsTest {
         var support = new AgentToolSupport(new AgentScopeGate(),
                 new ToolCallRecorder(auditRepo, Clock.fixed(Instant.parse("2026-07-07T09:00:00Z"), ZoneOffset.UTC)));
         sut = new WriteTools(support, artifacts, topics, slots, attendance, memberships, resources, sessions, sections,
-                actionItems, sessionDeletion, sessionClosure, tagReports, sessionNaming, sessionFeedbackImports);
+                actionItems, sessionDeletion, sessionClosure, tagReports, sessionNaming, sessionFeedbackImports,
+                sessionAudiences);
         lenient().when(tagReports.inCommunity(any(), any())).thenReturn(Pending.NOTHING);
         lenient().when(tagReports.inSession(any(), any())).thenReturn(Pending.NOTHING);
         authenticateWithScopes("library:contribute", "topic:propose", "actionItem:raise", "session:signup",
@@ -533,10 +541,11 @@ class WriteToolsTest {
                 .willReturn(Session.builder().id(42L).status(SessionStatus.HELD).recordingUrl("https://v.example/42")
                         .wrapUpStatus(ReleaseStatus.builder().state(ReleaseState.OFF).build()).build());
 
-        var result = sut.closeSession(new WriteTools.CloseSessionParams(42L, null, "https://v.example/42", null));
+        var result = sut
+                .closeSession(new WriteTools.CloseSessionParams(42L, null, "https://v.example/42", null, null, null));
 
         assertThat(result)
-                .isEqualTo(new WriteTools.ClosedSessionView(42L, "HELD", "https://v.example/42", "OFF", null));
+                .isEqualTo(new WriteTools.ClosedSessionView(42L, "HELD", "https://v.example/42", "OFF", null, null));
         var captor = ArgumentCaptor.forClass(SessionClosureRequest.class);
         verify(sessionClosure).closeAsHeld(eq(42L), captor.capture());
         assertThat(captor.getValue()).as("an omitted wrapUp must never mail the community")
@@ -551,11 +560,87 @@ class WriteToolsTest {
                 Session.builder().id(42L).status(SessionStatus.HELD).recordingUrl("").wrapUpReleaseAt(releaseAt)
                         .wrapUpStatus(ReleaseStatus.builder().state(ReleaseState.SCHEDULED).build()).build());
 
-        var result = sut.closeSession(new WriteTools.CloseSessionParams(42L, true, null, "Great turnout"));
+        var result = sut.closeSession(new WriteTools.CloseSessionParams(42L, true, null, "Great turnout", null, null));
 
-        assertThat(result).isEqualTo(new WriteTools.ClosedSessionView(42L, "HELD", null, "SCHEDULED", releaseAt));
+        assertThat(result).isEqualTo(new WriteTools.ClosedSessionView(42L, "HELD", null, "SCHEDULED", releaseAt, null));
         verify(sessionClosure).closeAsHeld(42L,
                 SessionClosureRequest.builder().wrapUp(true).notes("Great turnout").build());
+    }
+
+    @Test
+    void closeSession_recordsTheAudienceInTheSameStepAndEchoesIt() {
+        authenticateWithScopes("schedule:manage");
+        var audience = SessionAudience.builder().recorded(true).attendedCount(3)
+                .people(List.of(new AudiencePerson("u-2", "Alice Dupont"))).guests(2).build();
+        given(sessionClosure.closeAsHeld(eq(42L), any(SessionClosureRequest.class))).willReturn(Session.builder()
+                .id(42L).status(SessionStatus.HELD).recordingUrl("")
+                .wrapUpStatus(ReleaseStatus.builder().state(ReleaseState.OFF).build()).audience(audience).build());
+
+        var result = sut
+                .closeSession(new WriteTools.CloseSessionParams(42L, null, null, null, List.of("Alice Dupont"), 2));
+
+        assertThat(result.audience()).isEqualTo(new WriteTools.RecordedAudienceView(List.of("Alice Dupont"), 2, 3));
+        verify(sessionClosure).closeAsHeld(42L, SessionClosureRequest.builder().wrapUp(false)
+                .audience(AudienceReferences.builder().people(List.of("Alice Dupont")).guests(2).build()).build());
+    }
+
+    @Test
+    void closeSession_withoutAnAudienceRecordsNone() {
+        authenticateWithScopes("schedule:manage");
+        given(sessionClosure.closeAsHeld(eq(42L), any(SessionClosureRequest.class)))
+                .willReturn(Session.builder().id(42L).status(SessionStatus.HELD).recordingUrl("")
+                        .wrapUpStatus(ReleaseStatus.builder().state(ReleaseState.OFF).build())
+                        .audience(SessionAudience.NOT_RECORDED).build());
+
+        var result = sut.closeSession(new WriteTools.CloseSessionParams(42L, null, null, null, null, null));
+
+        assertThat(result.audience()).isNull();
+    }
+
+    @Test
+    void recordAudience_replacesItAndEchoesTheNamesAndGuests() {
+        authenticateWithScopes("schedule:manage");
+        var references = AudienceReferences.builder().people(List.of("alice@example.test")).guests(1).build();
+        given(sessionAudiences.recordAudience(42L, references))
+                .willReturn(
+                        Session.builder().id(42L)
+                                .audience(SessionAudience.builder().recorded(true).attendedCount(2)
+                                        .people(List.of(new AudiencePerson("u-2", "Alice Dupont"))).guests(1).build())
+                                .build());
+
+        var result = sut.recordAudience(42L, List.of("alice@example.test"), 1);
+
+        assertThat(result).isEqualTo(new WriteTools.RecordedAudienceView(List.of("Alice Dupont"), 1, 2));
+    }
+
+    @Test
+    void recordAudience_unresolvedReferenceComesBackListed() {
+        authenticateWithScopes("schedule:manage");
+        given(sessionAudiences.recordAudience(eq(42L), any())).willThrow(new ValidationException("AUDIENCE_UNRESOLVED",
+                "Nothing was recorded. These references match nobody: [Nobody]"));
+
+        assertThatThrownBy(() -> sut.recordAudience(42L, List.of("Nobody"), null))
+                .isInstanceOf(AgentToolException.class).hasMessageContaining("[Nobody]");
+    }
+
+    @Test
+    void recordAudience_refusedWithoutScheduleManageScope() {
+        authenticateWithScopes("read");
+
+        assertThatThrownBy(() -> sut.recordAudience(42L, List.of("Alice"), null)).isInstanceOf(AgentToolException.class)
+                .hasMessageContaining("schedule:manage");
+        verifyNoInteractions(sessionAudiences);
+    }
+
+    @Test
+    void recordAudience_namesNobodyToACallerWhoMayNotSeeThem() {
+        authenticateWithScopes("schedule:manage");
+        given(sessionAudiences.recordAudience(eq(42L), any())).willReturn(Session.builder().id(42L)
+                .audience(SessionAudience.builder().recorded(true).attendedCount(2).build()).build());
+
+        var result = sut.recordAudience(42L, List.of(), null);
+
+        assertThat(result).isEqualTo(new WriteTools.RecordedAudienceView(List.of(), null, 2));
     }
 
     @Test
@@ -564,7 +649,7 @@ class WriteToolsTest {
         given(sessionClosure.closeAsHeld(eq(42L), any(SessionClosureRequest.class)))
                 .willThrow(new ConflictException("SESSION_NOT_YET_DUE", "A session cannot be closed before it starts"));
 
-        assertThatThrownBy(() -> sut.closeSession(new WriteTools.CloseSessionParams(42L, null, null, null)))
+        assertThatThrownBy(() -> sut.closeSession(new WriteTools.CloseSessionParams(42L, null, null, null, null, null)))
                 .isInstanceOf(AgentToolException.class).hasMessage("A session cannot be closed before it starts");
     }
 
@@ -572,7 +657,7 @@ class WriteToolsTest {
     void closeSession_refusedWithoutScheduleManageScope() {
         authenticateWithScopes("read", "session:delete");
 
-        assertThatThrownBy(() -> sut.closeSession(new WriteTools.CloseSessionParams(42L, null, null, null)))
+        assertThatThrownBy(() -> sut.closeSession(new WriteTools.CloseSessionParams(42L, null, null, null, null, null)))
                 .isInstanceOf(AgentToolException.class).hasMessageContaining("schedule:manage");
         verifyNoInteractions(sessionClosure);
     }

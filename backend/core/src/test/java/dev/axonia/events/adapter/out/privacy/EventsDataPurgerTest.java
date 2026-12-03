@@ -33,6 +33,7 @@ class EventsDataPurgerTest extends PurgerTestSupport {
         assertThat(count("community_session")).isZero();
         assertThat(count("event_series")).isZero();
         assertThat(count("session_attendance")).isZero();
+        assertThat(count("session_audience")).isZero();
         assertThat(count("session_feedback")).isZero();
         assertThat(count("session_feedback_import")).isZero();
         assertThat(count("session_feedback_import_answer")).isZero();
@@ -110,6 +111,10 @@ class EventsDataPurgerTest extends PurgerTestSupport {
                 "INSERT INTO session_attendance (organization_id, session_id, user_id, created_at, updated_at, "
                         + "version) VALUES (:org, :sessionId, 'attendee-user', now(), now(), 0)",
                 Map.of("org", ORG, "sessionId", sessionId));
+        jdbc.update(
+                "INSERT INTO session_audience (organization_id, session_id, user_id, created_at, updated_at, "
+                        + "version) VALUES (:org, :sessionId, 'attendee-user', now(), now(), 0)",
+                Map.of("org", ORG, "sessionId", sessionId));
 
         jdbc.update(
                 "INSERT INTO session_feedback (organization_id, session_id, user_id, enjoyed, learned, created_at, "
@@ -169,6 +174,9 @@ class EventsDataPurgerTest extends PurgerTestSupport {
                     Map.of("org", ORG), Long.class);
             case "session_attendance" ->
                 jdbc.queryForObject("SELECT count(*) FROM session_attendance WHERE organization_id = :org",
+                        Map.of("org", ORG), Long.class);
+            case "session_audience" ->
+                jdbc.queryForObject("SELECT count(*) FROM session_audience WHERE organization_id = :org",
                         Map.of("org", ORG), Long.class);
             case "session_feedback" ->
                 jdbc.queryForObject("SELECT count(*) FROM session_feedback WHERE organization_id = :org",

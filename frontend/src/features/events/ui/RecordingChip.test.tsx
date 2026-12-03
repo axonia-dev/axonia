@@ -7,6 +7,9 @@ import { RecordingChip } from "@/features/events/ui/RecordingChip";
 import { aScheduledSession } from "@/test/session-fixture";
 
 vi.mock("@/features/events/api/use-session");
+vi.mock("@/features/events/api/use-going", () => ({
+  useGoing: () => ({ data: [], isPending: false, isError: false }),
+}));
 vi.mock("@/features/events/api/use-action-items", () => ({
   useActionItems: () => ({ data: undefined }),
 }));

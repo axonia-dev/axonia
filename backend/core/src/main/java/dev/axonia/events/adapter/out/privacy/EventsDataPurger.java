@@ -46,6 +46,7 @@ public class EventsDataPurger implements OrganizationDataPurger {
         jdbc.update("DELETE FROM event_series_section_type WHERE series_id IN "
                 + "(SELECT id FROM event_series WHERE organization_id = :org)", params);
         jdbc.update("DELETE FROM session_attendance WHERE organization_id = :org", params);
+        jdbc.update("DELETE FROM session_audience WHERE organization_id = :org", params);
         jdbc.update("DELETE FROM session_feedback WHERE organization_id = :org", params);
         jdbc.update("DELETE FROM session_feedback_import_answer WHERE organization_id = :org", params);
         jdbc.update("DELETE FROM session_feedback_import WHERE organization_id = :org", params);

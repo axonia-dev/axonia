@@ -98,6 +98,13 @@ const baseSession: Session = {
   durationMinutes: 60,
   facilitatorUserId: null,
   attendeeCount: 0,
+  audience: {
+    recorded: false,
+    attendedCount: null,
+    selfAttended: false,
+    people: null,
+    guests: null,
+  },
   notes: null,
   recordingUrl: null,
   place: EMPTY_PLACE,

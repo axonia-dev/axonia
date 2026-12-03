@@ -50,6 +50,8 @@ public class SessionEntity implements Entity {
     private Instant closedAt;
     private Instant wrapUpReleaseAt;
     private Instant upcomingReleaseAt;
+    private Integer guestCount;
+    private Instant audienceRecordedAt;
 
     @MappedCollection(idColumn = "session_id", keyColumn = "position")
     private List<SectionEntity> sections;

@@ -44,7 +44,7 @@ class DiagnosisEngineTest {
         return HealthSnapshot.builder().window("90d").generatedAt(Instant.parse("2026-06-11T12:00:00Z"))
                 .stage(stage(2L, 2L, 2L, 1L, 1L, 1L)).curation(new HealthSnapshot.CurationDial(6, 0.5))
                 .cadence(cadence(CadenceStatus.STEADY, StatusCode.ON_RHYTHM))
-                .people(new HealthSnapshot.PeopleDial(20, 12, FLAT))
+                .people(new HealthSnapshot.PeopleDial(20, 12, 0, FLAT))
                 .engagement(new HealthSnapshot.EngagementDial(10, FLAT))
                 .membershipGrowth(new HealthSnapshot.MembershipGrowthDial(3, 40, FLAT))
                 .reach(new HealthSnapshot.CrossTeamReachDial(true, 4, 3, 2, 6, 6, FLAT)).reuse(reuse(5, 2));
@@ -155,13 +155,24 @@ class DiagnosisEngineTest {
 
         // when / then
         assertThat(codes(healthy().cadence(cadence(CadenceStatus.SLOWING, StatusCode.SLOWING))
-                .people(new HealthSnapshot.PeopleDial(5, 2, DOWN)).build())).contains(Finding.Code.FADING);
+                .people(new HealthSnapshot.PeopleDial(5, 2, 0, DOWN)).build())).contains(Finding.Code.FADING);
         assertThat(codes(healthy().cadence(cadence(CadenceStatus.STALLED, StatusCode.STALLED))
-                .people(new HealthSnapshot.PeopleDial(5, 2, DOWN)).build())).contains(Finding.Code.FADING);
+                .people(new HealthSnapshot.PeopleDial(5, 2, 0, DOWN)).build())).contains(Finding.Code.FADING);
         assertThat(codes(healthy().cadence(cadence(CadenceStatus.SLOWING, StatusCode.SLOWING)).build()))
                 .doesNotContain(Finding.Code.FADING);
-        assertThat(codes(healthy().people(new HealthSnapshot.PeopleDial(5, 2, DOWN)).build()))
+        assertThat(codes(healthy().people(new HealthSnapshot.PeopleDial(5, 2, 0, DOWN)).build()))
                 .doesNotContain(Finding.Code.FADING);
+    }
+
+    @Test
+    void fading_notReadFromPeopleDownWhileAnAudienceIsUnrecorded() {
+
+        // when
+        var actual = codes(healthy().cadence(cadence(CadenceStatus.SLOWING, StatusCode.SLOWING))
+                .people(new HealthSnapshot.PeopleDial(5, 2, 1, DOWN)).build());
+
+        // then
+        assertThat(actual).doesNotContain(Finding.Code.FADING);
     }
 
     @Test
@@ -169,7 +180,7 @@ class DiagnosisEngineTest {
 
         // when
         var actual = codes(healthy().cadence(cadence(CadenceStatus.STALLED, StatusCode.STARTING_UP))
-                .people(new HealthSnapshot.PeopleDial(1, 1, DOWN)).build());
+                .people(new HealthSnapshot.PeopleDial(1, 1, 0, DOWN)).build());
 
         // then
         assertThat(actual).doesNotContain(Finding.Code.FADING, Finding.Code.DORMANT);

@@ -44,6 +44,7 @@ public class CommunityRecord {
     boolean canInviteMembers;
     boolean canManageCommunication;
     boolean canCreditContributions;
+    boolean canViewAudience;
 
     @Builder.Default
     boolean notifySessionUpcoming = true;

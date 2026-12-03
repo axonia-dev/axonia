@@ -22,6 +22,7 @@ import { pageSchema } from "@/lib/page";
 import { buildQuery as query } from "@/lib/query";
 
 import { actionItemEndpoints } from "./http-action-item-endpoints";
+import { attendedEndpoints } from "./http-attended-endpoints";
 import { calendarSubscriptionEndpoints } from "./http-calendar-subscription-endpoints";
 import { feedbackEndpoints } from "./http-feedback-endpoints";
 import { memoryEndpoints } from "./http-memory-endpoints";
@@ -46,6 +47,7 @@ export const httpEventsGateway: EventsGateway = {
   ...actionItemEndpoints,
   ...memoryEndpoints,
   ...feedbackEndpoints,
+  ...attendedEndpoints,
 
   async listSectionTypes() {
     const data = await apiFetch<unknown>("/axonia/section-types");

@@ -60,6 +60,7 @@ public class SessionMapper {
     private final CommunityAccess communityAccess;
     private final MessageOutcomePort messageOutcomePort;
     private final SessionBatchLookups sessionBatchLookups;
+    private final AudienceReader audienceReader;
 
     /**
      * {@link #toSession} for a single row, resolved as a one-element batch so this and {@link #toSessions} share one
@@ -84,7 +85,9 @@ public class SessionMapper {
     public List<Session> toSessions(List<SessionRecord> entities) {
 
         var lookups = sessionBatchLookups.lookupsOf(entities);
-        return entities.stream().map(e -> toSession(e, null, null, lookups)).toList();
+        var audienceSizes = audienceReader.sizesOf(entities);
+        return entities.stream()
+                .map(e -> sessionOf(e, lookups).audience(AudienceReader.countOf(e, audienceSizes)).build()).toList();
     }
 
     static String nameOf(String ownTitle, List<Section> sections, String seriesTitle) {
@@ -121,10 +124,12 @@ public class SessionMapper {
     public Session toSessionDetail(SessionRecord e) {
 
         var recipientCount = communityAccess.memberUserIds(e.getOrganizationId(), e.getCommunityId()).size();
-        return toSession(e,
-                releaseStatus(MessageType.SESSION_WRAP_UP, e.getId(), e.getWrapUpReleaseAt(), recipientCount),
-                releaseStatus(MessageType.SESSION_UPCOMING, e.getId(), e.getUpcomingReleaseAt(), recipientCount),
-                sessionBatchLookups.lookupsOf(List.of(e)));
+        return sessionOf(e, sessionBatchLookups.lookupsOf(List.of(e)))
+                .wrapUpStatus(
+                        releaseStatus(MessageType.SESSION_WRAP_UP, e.getId(), e.getWrapUpReleaseAt(), recipientCount))
+                .upcomingStatus(releaseStatus(MessageType.SESSION_UPCOMING, e.getId(), e.getUpcomingReleaseAt(),
+                        recipientCount))
+                .audience(audienceReader.audienceOf(e)).build();
     }
 
     /**
@@ -134,8 +139,7 @@ public class SessionMapper {
      * overrides" the moment the form is saved. Routing all three through the one resolver is what keeps a blank column
      * meaning absence in every one of them without any caller restating the rule.
      */
-    private Session toSession(SessionRecord e, ReleaseStatus wrapUpStatus, ReleaseStatus upcomingStatus,
-            SessionBatchLookups.BatchLookups lookups) {
+    private Session.SessionBuilder sessionOf(SessionRecord e, SessionBatchLookups.BatchLookups lookups) {
 
         var standing = standingPlaceIn(lookups.standingPlaces(), e.getSeriesId());
         var standingPlace = standing.place();
@@ -155,8 +159,7 @@ public class SessionMapper {
                 .seriesPlace(standingPlace).seriesTimeZone(standing.timeZone()).timeZone(e.getTimeZone())
                 .sections(sections).createdAt(e.getCreatedAt()).updatedAt(e.getUpdatedAt()).version(e.getVersion())
                 .closedAt(e.getClosedAt()).wrapUpReleaseAt(e.getWrapUpReleaseAt())
-                .upcomingReleaseAt(e.getUpcomingReleaseAt()).wrapUpStatus(wrapUpStatus).upcomingStatus(upcomingStatus)
-                .build();
+                .upcomingReleaseAt(e.getUpcomingReleaseAt());
     }
 
     /**

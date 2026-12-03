@@ -293,7 +293,7 @@ class CommunityControllerTest extends ControllerTestSupport {
     void managementPolicy() throws JacksonException {
 
         // given
-        var policy = new ManagementPolicy(false, false, true, false, false, false, false, false, false, false);
+        var policy = new ManagementPolicy(false, false, true, false, false, false, false, false, false, false, false);
         when(communityPolicyService.getManagementPolicy("backend-guild")).thenReturn(policy);
 
         // when
@@ -308,8 +308,8 @@ class CommunityControllerTest extends ControllerTestSupport {
 
         // given
         var request = new UpdateManagementPolicyRequest(true, false, true, false, true, false, false, false, false,
-                false);
-        var policy = new ManagementPolicy(true, false, true, false, true, false, false, false, false, false);
+                false, false);
+        var policy = new ManagementPolicy(true, false, true, false, true, false, false, false, false, false, false);
         when(communityPolicyService.updateManagementPolicy("backend-guild", request)).thenReturn(policy);
 
         // when
@@ -342,8 +342,8 @@ class CommunityControllerTest extends ControllerTestSupport {
         var body = axesOtherThanCreditContributions();
         body.put("canCreditContributions", true);
         var request = new UpdateManagementPolicyRequest(false, false, false, false, false, false, false, false, false,
-                true);
-        var policy = new ManagementPolicy(false, false, false, false, false, false, false, false, false, true);
+                true, false);
+        var policy = new ManagementPolicy(false, false, false, false, false, false, false, false, false, true, false);
         when(communityPolicyService.updateManagementPolicy("backend-guild", request)).thenReturn(policy);
 
         // when
@@ -352,6 +352,26 @@ class CommunityControllerTest extends ControllerTestSupport {
 
         // then
         actual.assertThat().hasStatus(200).bodyJson().extractingPath("$.canCreditContributions").isEqualTo(true);
+    }
+
+    @Test
+    void updateManagementPolicy_appliesViewAudience() throws JacksonException {
+
+        // given
+        var body = axesOtherThanCreditContributions();
+        body.put("canCreditContributions", false);
+        body.put("canViewAudience", true);
+        var request = new UpdateManagementPolicyRequest(false, false, false, false, false, false, false, false, false,
+                false, true);
+        var policy = new ManagementPolicy(false, false, false, false, false, false, false, false, false, false, true);
+        when(communityPolicyService.updateManagementPolicy("backend-guild", request)).thenReturn(policy);
+
+        // when
+        var actual = mvc.put().uri("/axonia/communities/{slug}/management-policy", "backend-guild")
+                .contentType(MediaType.APPLICATION_JSON).content(jsonMapper.writeValueAsString(body));
+
+        // then
+        actual.assertThat().hasStatus(200).bodyJson().extractingPath("$.canViewAudience").isEqualTo(true);
     }
 
     @Test
@@ -370,8 +390,8 @@ class CommunityControllerTest extends ControllerTestSupport {
 
         var axes = new LinkedHashMap<String, Boolean>();
         List.of("canEditCommunity", "canManageLookAndFeel", "canManageMembers", "canManageContributionPolicy",
-                "canArchiveCommunity", "canCurateTags", "canViewHealth", "canInviteMembers", "canManageCommunication")
-                .forEach(axis -> axes.put(axis, false));
+                "canArchiveCommunity", "canCurateTags", "canViewHealth", "canInviteMembers", "canManageCommunication",
+                "canViewAudience").forEach(axis -> axes.put(axis, false));
         return axes;
     }
 
@@ -379,7 +399,7 @@ class CommunityControllerTest extends ControllerTestSupport {
     void updateManagementPolicy_nonOrganizerForbidden() throws JacksonException {
 
         // given
-        var request = new UpdateManagementPolicyRequest(true, true, true, true, true, false, false, false, false,
+        var request = new UpdateManagementPolicyRequest(true, true, true, true, true, false, false, false, false, false,
                 false);
         when(communityPolicyService.updateManagementPolicy("backend-guild", request))
                 .thenThrow(new ForbiddenException("Organizer role required"));

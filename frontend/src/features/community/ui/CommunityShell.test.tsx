@@ -25,8 +25,7 @@ vi.mock("@/features/community/api/use-communities", () => ({
   useCommunities: () => ({ data: { content: [] } }),
 }));
 
-// The shell reads the organization and permissions for the hub-only rail groups;
-// default to a pending/enterprise-like org here.
+// The shell reads the organization and permissions for the hub-only rail groups: enterprise-like here.
 vi.mock("@/features/admin/api/use-current-organization", () => ({
   useCurrentOrganization: vi.fn(() => ({ data: undefined })),
 }));
@@ -60,6 +59,7 @@ const noAccess = {
   invite: false,
   communication: false,
   credit: false,
+  audience: false,
   any: false,
   member: true,
   isLoading: false,

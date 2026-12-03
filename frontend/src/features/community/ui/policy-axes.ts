@@ -24,6 +24,7 @@ const PEOPLE_AXES = [
   { key: "canCurateTags", label: "Curate the expertise taxonomy" },
   { key: "canCreditContributions", label: "Credit contributions" },
   { key: "canViewHealth", label: "View community health" },
+  { key: "canViewAudience", label: "See who attended" },
 ] as const satisfies ManagementAxes;
 
 const HEALTH_NOTE =

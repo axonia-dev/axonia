@@ -6,6 +6,11 @@ import type {
   UpdateActionItemInput,
 } from "@/features/events/domain/action-item";
 import type { Attendance } from "@/features/events/domain/attendance";
+import type {
+  AttendedSession,
+  AttendedSessionParams,
+} from "@/features/events/domain/attended-session";
+import type { AudienceInput } from "@/features/events/domain/audience";
 import type { CalendarSubscription } from "@/features/events/domain/calendar-subscription";
 import type { MeetingPlace } from "@/features/events/domain/meeting-place";
 import type { MemberZone } from "@/features/events/domain/member-zone";
@@ -54,6 +59,8 @@ export interface FollowUpInput {
   notes: string;
   recordingUrl: string;
   decisions?: CheckpointDecision[];
+  /** Absent leaves the stored audience as it is; present replaces it. */
+  audience?: AudienceInput;
 }
 
 export interface SectionTypeInput {
@@ -242,6 +249,10 @@ export interface EventsGateway extends SlotGateway, TopicGateway {
     params: PageParams,
   ): Promise<Page<Attendance>>;
   signalGoing(sessionId: number): Promise<Attendance>;
+  /** The held sessions whose recorded audience includes the caller, newest first. */
+  listAttendedSessions(
+    params: AttendedSessionParams,
+  ): Promise<Page<AttendedSession>>;
   unsignalGoing(sessionId: number): Promise<void>;
   getSessionFeedback(sessionId: number): Promise<SessionFeedback>;
   /** Answers or replaces the caller's own answer while the window is open. */

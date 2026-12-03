@@ -51,6 +51,7 @@ const MANAGEMENT = {
   canInviteMembers: false,
   canManageCommunication: false,
   canCreditContributions: false,
+  canViewAudience: false,
 };
 
 const access = {
@@ -65,6 +66,7 @@ const access = {
   invite: true,
   communication: true,
   credit: true,
+  audience: true,
   any: true,
   member: true,
   isLoading: false,
@@ -127,7 +129,7 @@ describe("CommunityPolicyPage open-section counters", () => {
     expect(cadence.getByText(/1 \/ 4 open/)).toBeInTheDocument();
   });
 
-  it("counts four closed axes in People & knowledge by default", () => {
+  it("counts five closed axes in People & knowledge by default", () => {
     // when
     renderPage();
 
@@ -135,7 +137,7 @@ describe("CommunityPolicyPage open-section counters", () => {
     const people = within(
       screen.getByRole("region", { name: "People & knowledge" }),
     );
-    expect(people.getByText("0 / 4 open")).toBeInTheDocument();
+    expect(people.getByText("0 / 5 open")).toBeInTheDocument();
   });
 
   it("pulses a switch open then settles it, and toggles back to closed", async () => {

@@ -67,7 +67,13 @@ public final class DiagnosisEngine {
         var rhythm = s.cadence().rhythm();
         var slowing = rhythm == CadenceStatus.SLOWING || rhythm == CadenceStatus.STALLED;
         var startingUp = s.cadence().status().code() == StatusCode.STARTING_UP;
-        return slowing && !startingUp && s.people().trend().direction() == Trend.Direction.DOWN;
+        return slowing && !startingUp && isPeopleDown(s.people());
+    }
+
+    /** With a held session's audience unrecorded, fewer people involved may only mean nobody wrote them down. */
+    private static boolean isPeopleDown(HealthSnapshot.PeopleDial people) {
+
+        return people.unrecordedSessions() == 0 && people.trend().direction() == Trend.Direction.DOWN;
     }
 
     private static void gaps(HealthSnapshot s, List<Finding> out) {

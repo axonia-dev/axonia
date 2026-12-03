@@ -50,6 +50,7 @@ const MANAGEMENT = {
   canInviteMembers: false,
   canManageCommunication: false,
   canCreditContributions: false,
+  canViewAudience: false,
 };
 
 const access = {
@@ -64,6 +65,7 @@ const access = {
   invite: true,
   communication: true,
   credit: true,
+  audience: true,
   any: true,
   member: true,
   isLoading: false,

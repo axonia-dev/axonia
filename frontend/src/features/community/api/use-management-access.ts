@@ -15,6 +15,8 @@ export interface ManagementAccess {
   invite: boolean;
   communication: boolean;
   credit: boolean;
+  /** May see the named audience of a held session. */
+  audience: boolean;
   any: boolean;
   /** The caller holds a membership here, whatever the role. */
   member: boolean;
@@ -49,6 +51,7 @@ export function useManagementAccess(slug: string): ManagementAccess {
     invite: open(policy.canInviteMembers),
     communication: open(policy.canManageCommunication),
     credit: open(policy.canCreditContributions),
+    audience: open(policy.canViewAudience),
   };
   return {
     ...access,

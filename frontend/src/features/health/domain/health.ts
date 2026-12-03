@@ -37,9 +37,17 @@ export const healthSnapshotSchema = z.object({
     trend: trendSchema,
     status: healthStatusSchema,
   }),
+  /** `involved` counts presence: people in a held session's recorded audience, never "I'm going". */
   people: z.object({
     involved: z.number(),
     members: z.number(),
+    trend: trendSchema,
+    /** Held sessions in the window whose audience nobody recorded, so their presence is unknown. */
+    unrecordedSessions: z.number(),
+  }),
+  /** The distinct people who said they would go to a session in the window: intent, not presence. */
+  interest: z.object({
+    people: z.number(),
     trend: trendSchema,
   }),
   engagement: z.object({

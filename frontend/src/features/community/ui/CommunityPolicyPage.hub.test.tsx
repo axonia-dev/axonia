@@ -50,6 +50,7 @@ const MANAGEMENT = {
   canInviteMembers: false,
   canManageCommunication: false,
   canCreditContributions: false,
+  canViewAudience: false,
 };
 
 // An organizer: every access flag open, so the whole management policy renders.
@@ -65,6 +66,7 @@ const organizerAccess = {
   invite: true,
   communication: true,
   credit: true,
+  audience: true,
   any: true,
   member: true,
   isLoading: false,
@@ -116,6 +118,21 @@ describe("CommunityPolicyPage Invite people row", () => {
 
     // then
     expect(screen.getByText("Invite people")).toBeInTheDocument();
+  });
+
+  it("shows the See who attended switch in a self-serve community", () => {
+    // given
+    vi.mocked(useCurrentOrganization).mockReturnValue({
+      data: { id: "rust-hub", kind: "HUB" },
+    } as ReturnType<typeof useCurrentOrganization>);
+
+    // when
+    renderPage();
+
+    // then
+    expect(
+      screen.getByRole("switch", { name: /see who attended/i }),
+    ).toBeInTheDocument();
   });
 
   it("never shows the Invite people switch in an enterprise organization", () => {

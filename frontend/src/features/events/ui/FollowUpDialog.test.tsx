@@ -8,9 +8,13 @@ import { useRecordFollowUp } from "@/features/events/api/use-session";
 import type { ActionItem } from "@/features/events/domain/action-item";
 import type { FollowUpInput } from "@/features/events/domain/events-gateway";
 import { FollowUpDialog } from "@/features/events/ui/FollowUpDialog";
+import { aScheduledSession } from "@/test/session-fixture";
 
 vi.mock("@/features/events/api/use-session");
 vi.mock("@/features/events/api/use-action-items");
+vi.mock("@/features/events/api/use-going", () => ({
+  useGoing: () => ({ data: [], isPending: false, isError: false }),
+}));
 
 const record =
   vi.fn<(input: FollowUpInput, options: { onSuccess: () => void }) => void>();
@@ -78,9 +82,7 @@ function Harness({ recordingUrl = null, notes = null }: Readonly<Carried>) {
   return (
     <FollowUpDialog
       slug="platform-guild"
-      sessionId={10}
-      recordingUrl={recordingUrl}
-      notes={notes}
+      session={aScheduledSession({ status: "HELD", recordingUrl, notes })}
       isOpen={open}
       onOpenChange={setOpen}
     />
@@ -119,9 +121,7 @@ describe("FollowUpDialog", () => {
     render(
       <FollowUpDialog
         slug="platform-guild"
-        sessionId={10}
-        recordingUrl={null}
-        notes={null}
+        session={aScheduledSession({ status: "HELD" })}
         isOpen={false}
         onOpenChange={vi.fn()}
       />,

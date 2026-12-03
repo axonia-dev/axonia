@@ -97,7 +97,8 @@ public class HealthService {
         return HealthSnapshot.builder().window(window.days() + "d").generatedAt(window.now()).stage(stageOf(cohorts))
                 .curation(new HealthSnapshot.CurationDial(curation.acts(), curation.topShare()))
                 .cadence(cadenceOf(communityId, window, heldDates, peopleTrend))
-                .people(peopleOf(communityId, cohorts.current().involved(), peopleTrend))
+                .people(peopleOf(communityId, window, cohorts.current().involved(), peopleTrend))
+                .interest(interestOf(communityId, window))
                 .engagement(new HealthSnapshot.EngagementDial(loves, Trend.of(loves, previousLoves)))
                 .membershipGrowth(
                         new HealthSnapshot.MembershipGrowthDial(joins, memberCount, Trend.of(joins, previousJoins)))
@@ -132,10 +133,18 @@ public class HealthService {
                 .build();
     }
 
-    private HealthSnapshot.PeopleDial peopleOf(long communityId, Set<String> involved, Trend trend) {
+    private HealthSnapshot.PeopleDial peopleOf(long communityId, Window window, Set<String> involved, Trend trend) {
 
         var members = membershipSignals.membersAmong(communityId, involved).size();
-        return new HealthSnapshot.PeopleDial(involved.size(), members, trend);
+        var unrecorded = eventsSignals.unrecordedSessions(communityId, window.from(), window.now());
+        return new HealthSnapshot.PeopleDial(involved.size(), members, unrecorded, trend);
+    }
+
+    private HealthSnapshot.InterestDial interestOf(long communityId, Window window) {
+
+        var interested = eventsSignals.interestedUserIds(communityId, window.from(), window.now()).size();
+        var previous = eventsSignals.interestedUserIds(communityId, window.previousFrom(), window.from()).size();
+        return new HealthSnapshot.InterestDial(interested, Trend.of(interested, previous));
     }
 
     private HealthSnapshot.CrossTeamReachDial reachOf(String organizationId, Cohorts cohorts) {

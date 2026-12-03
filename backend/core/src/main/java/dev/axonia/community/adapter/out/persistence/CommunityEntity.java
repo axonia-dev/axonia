@@ -54,6 +54,7 @@ public class CommunityEntity implements Entity {
     private boolean canInviteMembers;
     private boolean canManageCommunication;
     private boolean canCreditContributions;
+    private boolean canViewAudience;
 
     @Builder.Default
     private boolean notifySessionUpcoming = true;

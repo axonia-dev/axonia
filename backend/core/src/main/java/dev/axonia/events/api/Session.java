@@ -70,6 +70,10 @@ import lombok.Builder;
  * {@code version} is the row's optimistic-locking counter, carried for the same reason {@code createdAt} and
  * {@code updatedAt} are: it is row metadata the reader may need, and its absence was the anomaly among the three. The
  * calendar feed is the first caller to need it, as the {@code SEQUENCE} an updated occurrence has to advance.
+ *
+ * <p>
+ * {@code audience} is complete on the single-session detail read only, where who asks is known: a list projection
+ * carries the count alone, never a name and never whether the caller was there.
  */
 @Builder
 public record Session(Long id, Long seriesId, Long communityId, String title, String displayTitle,
@@ -77,7 +81,8 @@ public record Session(Long id, Long seriesId, Long communityId, String title, St
         Integer durationMinutes, String facilitatorUserId, Long attendeeCount, String notes, String recordingUrl,
         MeetingPlace place, MeetingPlace placeOverride, MeetingPlace seriesPlace, String seriesTimeZone,
         String timeZone, List<Section> sections, Instant createdAt, Instant updatedAt, Long version, Instant closedAt,
-        Instant wrapUpReleaseAt, Instant upcomingReleaseAt, ReleaseStatus wrapUpStatus, ReleaseStatus upcomingStatus) {
+        Instant wrapUpReleaseAt, Instant upcomingReleaseAt, ReleaseStatus wrapUpStatus, ReleaseStatus upcomingStatus,
+        SessionAudience audience) {
 
     public Session {
         sections = sections == null ? List.of() : List.copyOf(sections);

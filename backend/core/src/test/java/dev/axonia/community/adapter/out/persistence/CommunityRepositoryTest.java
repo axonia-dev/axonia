@@ -207,6 +207,20 @@ class CommunityRepositoryTest extends CoreJdbcTestSupport {
     }
 
     @Test
+    void save_persistsTheViewAudienceColumn() {
+
+        // given
+        var community = CommunityEntityMother.any().canViewAudience(true).kindId(kindId).build();
+
+        // when
+        var saved = communityRepository.save(community);
+
+        // then
+        var actual = communityRepository.findByOrganizationIdAndId("default", saved.getId()).orElseThrow();
+        assertThat(actual.isCanViewAudience()).isTrue();
+    }
+
+    @Test
     void countCommunitiesByKind_groupsByKind() {
 
         // given two kinds and communities pointing at them

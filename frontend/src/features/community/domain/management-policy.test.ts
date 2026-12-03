@@ -19,6 +19,7 @@ describe("managementPolicySchema", () => {
       canInviteMembers: true,
       canManageCommunication: false,
       canCreditContributions: false,
+      canViewAudience: false,
     };
 
     // when
@@ -57,6 +58,7 @@ describe("curated", () => {
       canInviteMembers: false,
       canManageCommunication: false,
       canCreditContributions: false,
+      canViewAudience: false,
     });
   });
 });

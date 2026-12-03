@@ -156,11 +156,11 @@ public class JdbcCommunityStore implements CommunityStore {
                 .canArchiveCommunity(e.isCanArchiveCommunity()).canCurateTags(e.isCanCurateTags())
                 .canViewHealth(e.isCanViewHealth()).canInviteMembers(e.isCanInviteMembers())
                 .canManageCommunication(e.isCanManageCommunication())
-                .canCreditContributions(e.isCanCreditContributions()).notifySessionUpcoming(e.isNotifySessionUpcoming())
-                .notifySessionWrapUp(e.isNotifySessionWrapUp()).sessionUpcomingLeadDays(e.getSessionUpcomingLeadDays())
-                .wrapUpGraceHours(e.getWrapUpGraceHours()).topicManagementPolicy(e.getTopicManagementPolicy())
-                .mentoringEnabled(e.isMentoringEnabled()).createdAt(e.getCreatedAt()).updatedAt(e.getUpdatedAt())
-                .version(e.getVersion()).build();
+                .canCreditContributions(e.isCanCreditContributions()).canViewAudience(e.isCanViewAudience())
+                .notifySessionUpcoming(e.isNotifySessionUpcoming()).notifySessionWrapUp(e.isNotifySessionWrapUp())
+                .sessionUpcomingLeadDays(e.getSessionUpcomingLeadDays()).wrapUpGraceHours(e.getWrapUpGraceHours())
+                .topicManagementPolicy(e.getTopicManagementPolicy()).mentoringEnabled(e.isMentoringEnabled())
+                .createdAt(e.getCreatedAt()).updatedAt(e.getUpdatedAt()).version(e.getVersion()).build();
     }
 
     static CommunityEntity toEntity(CommunityRecord c) {
@@ -177,10 +177,10 @@ public class JdbcCommunityStore implements CommunityStore {
                 .canArchiveCommunity(c.isCanArchiveCommunity()).canCurateTags(c.isCanCurateTags())
                 .canViewHealth(c.isCanViewHealth()).canInviteMembers(c.isCanInviteMembers())
                 .canManageCommunication(c.isCanManageCommunication())
-                .canCreditContributions(c.isCanCreditContributions()).notifySessionUpcoming(c.isNotifySessionUpcoming())
-                .notifySessionWrapUp(c.isNotifySessionWrapUp()).sessionUpcomingLeadDays(c.getSessionUpcomingLeadDays())
-                .wrapUpGraceHours(c.getWrapUpGraceHours()).topicManagementPolicy(c.getTopicManagementPolicy())
-                .mentoringEnabled(c.isMentoringEnabled()).createdAt(c.getCreatedAt()).updatedAt(c.getUpdatedAt())
-                .version(c.getVersion()).build();
+                .canCreditContributions(c.isCanCreditContributions()).canViewAudience(c.isCanViewAudience())
+                .notifySessionUpcoming(c.isNotifySessionUpcoming()).notifySessionWrapUp(c.isNotifySessionWrapUp())
+                .sessionUpcomingLeadDays(c.getSessionUpcomingLeadDays()).wrapUpGraceHours(c.getWrapUpGraceHours())
+                .topicManagementPolicy(c.getTopicManagementPolicy()).mentoringEnabled(c.isMentoringEnabled())
+                .createdAt(c.getCreatedAt()).updatedAt(c.getUpdatedAt()).version(c.getVersion()).build();
     }
 }

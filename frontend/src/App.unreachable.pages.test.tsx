@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "@/App";
@@ -141,10 +141,15 @@ describe("A settings page whose own read fails", () => {
     visit("/me/impact");
 
     // then
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const alert = await screen.findByText(
       "Could not load these contributions.",
     );
-    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    expect(alert).toHaveAttribute("role", "alert");
+    expect(
+      within(alert.parentElement ?? document.body).getByRole("button", {
+        name: "Try again",
+      }),
+    ).toBeEnabled();
     expect(
       screen.queryByText(
         "Contributions appear here as people appreciate them.",

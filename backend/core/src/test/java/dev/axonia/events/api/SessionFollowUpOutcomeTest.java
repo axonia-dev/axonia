@@ -42,6 +42,8 @@ import dev.axonia.events.adapter.out.persistence.TopicRepository;
 import dev.axonia.events.application.ActionItemCloser;
 import dev.axonia.events.application.ActionItemLifecycle;
 import dev.axonia.events.application.ActionItemMapper;
+import dev.axonia.events.application.AudienceReader;
+import dev.axonia.events.application.AudienceWriter;
 import dev.axonia.events.application.CheckpointDecisionPass;
 import dev.axonia.events.application.FacilitatorResolver;
 import dev.axonia.events.application.FollowUpRequest;
@@ -87,6 +89,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -171,7 +174,7 @@ class SessionFollowUpOutcomeTest extends CoreJdbcTestSupport {
     void wireServices() {
 
         var mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         var upcomingReleasePolicy = new UpcomingReleasePolicy(communityAccess, clock);
         var sectionTypeCatalog = new SectionTypeCatalog(sectionTypeStore);
         var facilitatorResolver = new FacilitatorResolver(communityAccess);
@@ -185,7 +188,8 @@ class SessionFollowUpOutcomeTest extends CoreJdbcTestSupport {
                 actionItemStore, checkpointDecisionPass, mapper, sessionListing, sessionCreation, sessionAuthorizer,
                 communityAccess, currentUser, organizationContext, events, clock, upcomingReleasePolicy,
                 new SessionInstant(seriesStore), new UsageCounters(new SimpleMeterRegistry()), sectionTypeCatalog,
-                facilitatorResolver, new WrapUpReleasePolicy(communityAccess, () -> Duration.ofDays(30)));
+                facilitatorResolver, new WrapUpReleasePolicy(communityAccess, () -> Duration.ofDays(30)),
+                mock(AudienceWriter.class));
     }
 
     @BeforeEach
@@ -385,7 +389,7 @@ class SessionFollowUpOutcomeTest extends CoreJdbcTestSupport {
 
     private FollowUpRequest followUp(CheckpointDecision... decisions) {
 
-        return new FollowUpRequest("notes", null, List.of(decisions));
+        return new FollowUpRequest("notes", null, List.of(decisions), null);
     }
 
     private CheckpointDecision decision(Long actionItemId, CheckpointOutcome outcome) {

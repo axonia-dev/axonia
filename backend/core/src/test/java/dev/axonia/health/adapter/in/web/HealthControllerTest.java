@@ -54,7 +54,7 @@ class HealthControllerTest extends ControllerTestSupport {
                         .medianGapDays(14).nextSessionAt(Instant.parse("2026-06-18T17:00:00Z"))
                         .lastHeldAt(Instant.parse("2026-06-04T17:00:00Z")).trend(Trend.of(6, 5))
                         .status(Status.of(StatusCode.ON_RHYTHM)).build())
-                .people(new HealthSnapshot.PeopleDial(32, 20, Trend.of(32, 28)))
+                .people(new HealthSnapshot.PeopleDial(32, 20, 0, Trend.of(32, 28)))
                 .engagement(new HealthSnapshot.EngagementDial(41, Trend.of(41, 30)))
                 .membershipGrowth(new HealthSnapshot.MembershipGrowthDial(5, 80, Trend.of(5, 2)))
                 .reach(new HealthSnapshot.CrossTeamReachDial(true, 6, 3, 2, 4, 5, Trend.of(6, 4)))

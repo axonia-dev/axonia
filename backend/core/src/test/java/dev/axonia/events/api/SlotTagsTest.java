@@ -19,6 +19,7 @@ import dev.axonia.communication.api.MessageOutcomePort;
 import dev.axonia.community.api.ContributionPolicy;
 import dev.axonia.community.api.MemberMatch;
 import dev.axonia.events.application.AddSlotRequest;
+import dev.axonia.events.application.AudienceReader;
 import dev.axonia.events.application.EditSlotRequest;
 import dev.axonia.events.application.PresenterResolver;
 import dev.axonia.events.application.SessionAuthorizer;
@@ -49,6 +50,7 @@ import dev.axonia.shared.api.error.ConflictException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -90,7 +92,7 @@ class SlotTagsTest {
     void wire() {
 
         var mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         var topicLifecycle = new TopicLifecycle(topicStore, new TopicEvidence(eventPublisher),
                 (org, ids) -> Set.copyOf(ids));
         var presenterResolver = new PresenterResolver(communityAccess);

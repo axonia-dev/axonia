@@ -78,6 +78,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -89,6 +90,9 @@ class SessionServiceTest {
     private static final Instant NOW = Instant.parse("2026-03-10T09:00:00Z");
 
     private static final Duration WRAP_UP_WINDOW = Duration.ofDays(30);
+
+    @Mock
+    private AudienceWriter audienceWriter;
 
     @Mock
     private SessionStore sessionStore;
@@ -139,7 +143,7 @@ class SessionServiceTest {
     void wire() {
 
         mapper = new SessionMapper(communityAccess, messageOutcomePort,
-                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore));
+                new SessionBatchLookups(sectionTypeStore, attendanceStore, seriesStore), mock(AudienceReader.class));
         // the real SessionCreation and the real UpcomingReleasePolicy, not mocks: these tests are the proof that both
         // creation paths route their draft row through the release intent choke point rather than saving one that never
         // met it, and that update recomputes the reschedule rule from that same arithmetic
@@ -152,7 +156,7 @@ class SessionServiceTest {
                 new SessionCreation(upcomingReleasePolicy), sessionAuthorizer, communityAccess, currentUser,
                 organizationContext, eventPublisher, clock, upcomingReleasePolicy, new SessionInstant(seriesStore),
                 usageCounters, sectionTypeCatalog, facilitatorResolver,
-                new WrapUpReleasePolicy(communityAccess, () -> WRAP_UP_WINDOW));
+                new WrapUpReleasePolicy(communityAccess, () -> WRAP_UP_WINDOW), audienceWriter);
     }
 
     @BeforeEach
@@ -244,10 +248,10 @@ class SessionServiceTest {
     }
 
     /**
-     * {@code close} and {@code update} both return {@link SessionMapper#toSessionDetail}, which resolves both release
-     * statuses through {@code communityAccess} and {@code messageOutcomePort} - stubbed here as "nobody enqueued,
-     * nobody home" so tests asserting on the persisted entity, not the card, do not also have to reason about those
-     * reads.
+     * {@code close}, {@code update} and {@code recordFollowUp} all return {@link SessionMapper#toSessionDetail}, which
+     * resolves both release statuses through {@code communityAccess} and {@code messageOutcomePort} - stubbed here as
+     * "nobody enqueued, nobody home" so tests asserting on the persisted entity, not the card, do not also have to
+     * reason about those reads.
      */
     private void stubNoReleaseActivity(Long sessionId, Long communityId) {
 
@@ -1528,12 +1532,73 @@ class SessionServiceTest {
                 .thenReturn(Optional.of(TopicRecordMother.any().id(50L).communityId(1L).build()));
         when(topicStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(sessionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        stubNoReleaseActivity(7L, 1L);
 
-        var actual = sut.recordFollowUp(7L, new FollowUpRequest("Great turnout", "https://rec/1", null));
+        var actual = sut.recordFollowUp(7L, new FollowUpRequest("Great turnout", "https://rec/1", null, null));
 
         assertThat(actual.notes()).isEqualTo("Great turnout");
         verify(topicStore).save(org.mockito.ArgumentMatchers.argThat(t -> t.getStatus() == TopicStatus.DONE));
         verify(sessionAuthorizer).requireOrganizer(entity, "orga");
+    }
+
+    @Test
+    void recordFollowUp_withAudienceRecordsItInTheSameSave() {
+
+        // given
+        var entity = SessionRecordMother.any().id(7L).communityId(1L).status("HELD")
+                .scheduledAt(Instant.parse("2000-01-01T00:00:00Z")).sections(List.of()).build();
+        var audience = new AudienceRequest(List.of("bob"), 3);
+        var recorded = entity.toBuilder().guestCount(3).audienceRecordedAt(Instant.parse("2026-12-03T10:00:00Z"))
+                .build();
+        when(organizationContext.organizationId()).thenReturn("default");
+        when(sessionStore.findByOrganizationIdAndId("default", 7L)).thenReturn(Optional.of(entity));
+        when(currentUser.userId()).thenReturn("orga");
+        when(audienceWriter.record(any(), eq(audience))).thenReturn(recorded);
+        when(sessionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        stubNoReleaseActivity(7L, 1L);
+
+        // when
+        sut.recordFollowUp(7L, new FollowUpRequest("Notes", null, null, audience));
+
+        // then
+        verify(audienceWriter).record(argThat(s -> "Notes".equals(s.getNotes())), eq(audience));
+        verify(sessionStore).save(recorded);
+    }
+
+    @Test
+    void recordFollowUp_withoutAudienceLeavesItUntouched() {
+
+        // given
+        var entity = SessionRecordMother.any().id(7L).communityId(1L).status("HELD")
+                .scheduledAt(Instant.parse("2000-01-01T00:00:00Z")).sections(List.of()).build();
+        when(organizationContext.organizationId()).thenReturn("default");
+        when(sessionStore.findByOrganizationIdAndId("default", 7L)).thenReturn(Optional.of(entity));
+        when(currentUser.userId()).thenReturn("orga");
+        when(sessionStore.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        stubNoReleaseActivity(7L, 1L);
+
+        // when
+        sut.recordFollowUp(7L, new FollowUpRequest("Only a note", null, null, null));
+
+        // then
+        verify(audienceWriter, never()).record(any(), any());
+        verify(sessionStore).save(argThat(s -> s.getAudienceRecordedAt() == null));
+    }
+
+    @Test
+    void recordFollowUp_audienceOnANotHeldSessionRefused() {
+
+        // given
+        var entity = SessionRecordMother.any().id(7L).communityId(1L).sections(List.of()).build();
+        when(organizationContext.organizationId()).thenReturn("default");
+        when(sessionStore.findByOrganizationIdAndId("default", 7L)).thenReturn(Optional.of(entity));
+        when(currentUser.userId()).thenReturn("orga");
+
+        // when / then
+        assertThatThrownBy(() -> sut.recordFollowUp(7L,
+                new FollowUpRequest(null, null, null, new AudienceRequest(List.of("bob"), 0))))
+                .isInstanceOf(ConflictException.class).extracting("code").isEqualTo("SESSION_NOT_HELD");
+        verify(audienceWriter, never()).record(any(), any());
     }
 
     @Test
@@ -1547,7 +1612,7 @@ class SessionServiceTest {
         doThrow(new ForbiddenException("Not an organizer")).when(sessionAuthorizer).requireOrganizer(any(), any());
 
         var decisions = List.of(new CheckpointDecision(5L, CheckpointOutcome.DONE));
-        assertThatThrownBy(() -> sut.recordFollowUp(7L, new FollowUpRequest(null, null, decisions)))
+        assertThatThrownBy(() -> sut.recordFollowUp(7L, new FollowUpRequest(null, null, decisions, null)))
                 .isInstanceOf(ForbiddenException.class);
 
         verify(sessionStore, never()).save(any());
@@ -1562,7 +1627,7 @@ class SessionServiceTest {
         when(sessionStore.findByOrganizationIdAndId("default", 7L)).thenReturn(Optional.of(entity));
         when(currentUser.userId()).thenReturn("orga");
 
-        assertThatThrownBy(() -> sut.recordFollowUp(7L, new FollowUpRequest(null, null, null)))
+        assertThatThrownBy(() -> sut.recordFollowUp(7L, new FollowUpRequest(null, null, null, null)))
                 .isInstanceOf(ConflictException.class).extracting("code").isEqualTo("SESSION_CANCELLED");
     }
 
@@ -1574,7 +1639,7 @@ class SessionServiceTest {
         when(sessionStore.findByOrganizationIdAndId("default", 7L)).thenReturn(Optional.of(entity));
         when(currentUser.userId()).thenReturn("orga");
 
-        assertThatThrownBy(() -> sut.recordFollowUp(7L, new FollowUpRequest(null, null, null)))
+        assertThatThrownBy(() -> sut.recordFollowUp(7L, new FollowUpRequest(null, null, null, null)))
                 .isInstanceOf(ConflictException.class).extracting("code").isEqualTo("SESSION_NOT_HELD");
     }
 
@@ -1589,7 +1654,7 @@ class SessionServiceTest {
         when(sessionStore.findByOrganizationIdAndId("default", 42L)).thenReturn(Optional.of(entity));
         when(currentUser.userId()).thenReturn("orga");
 
-        assertThatThrownBy(() -> sut.recordFollowUp(42L, new FollowUpRequest("notes", null, null)))
+        assertThatThrownBy(() -> sut.recordFollowUp(42L, new FollowUpRequest("notes", null, null, null)))
                 .isInstanceOf(ConflictException.class).extracting("code").isEqualTo("SESSION_NOT_HELD");
     }
 
