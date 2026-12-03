@@ -201,7 +201,12 @@ describe("knownCodes", () => {
     const actual = knownCodes(openPermissionCatalog);
 
     expect([...actual]).toEqual(
-      expect.arrayContaining(["member:read", "scim:write", "community:create"]),
+      expect.arrayContaining([
+        "member:read",
+        "scim:write",
+        "community:create",
+        "health:read",
+      ]),
     );
     expect(actual.has("sso:read")).toBe(false);
   });

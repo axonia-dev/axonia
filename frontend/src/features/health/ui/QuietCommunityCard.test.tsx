@@ -8,7 +8,7 @@ describe("QuietCommunityCard", () => {
   it("offers exactly one next move, because two calls to action is the same as none", () => {
     render(
       <MemoryRouter>
-        <QuietCommunityCard slug="platform-guild" joins={3} />
+        <QuietCommunityCard slug="platform-guild" joins={3} canSchedule />
       </MemoryRouter>,
     );
 
@@ -21,12 +21,26 @@ describe("QuietCommunityCard", () => {
   it("states what is true without dressing it up", () => {
     render(
       <MemoryRouter>
-        <QuietCommunityCard slug="platform-guild" joins={3} />
+        <QuietCommunityCard slug="platform-guild" joins={3} canSchedule />
       </MemoryRouter>,
     );
 
     expect(
       screen.getByText(/3 members joined and nothing has been scheduled since/),
     ).toBeInTheDocument();
+  });
+
+  it("offers no move to a viewer who cannot schedule", () => {
+    render(
+      <MemoryRouter>
+        <QuietCommunityCard
+          slug="platform-guild"
+          joins={3}
+          canSchedule={false}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

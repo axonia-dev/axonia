@@ -109,7 +109,7 @@ describe("the roles workbench", () => {
     renderAt(`${BASE}/roles/2`);
     expect(
       screen.getByRole("link", {
-        name: "Directory Admin, custom role, 1 of 21 permissions",
+        name: "Directory Admin, custom role, 1 of 22 permissions",
       }),
     ).toHaveAttribute("href", `${BASE}/roles/3`);
   });
@@ -190,12 +190,12 @@ describe("the roles workbench", () => {
       isPending: false,
     });
     renderAt(`${BASE}/roles/7`);
-    expect(screen.getByText(/of 21 permissions/)).toHaveTextContent(
-      "1 of 21 permissions",
+    expect(screen.getByText(/of 22 permissions/)).toHaveTextContent(
+      "1 of 22 permissions",
     );
     expect(
       screen.getByRole("link", {
-        name: "Creator, custom role, 1 of 21 permissions",
+        name: "Creator, custom role, 1 of 22 permissions",
       }),
     ).toBeInTheDocument();
   });

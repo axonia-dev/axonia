@@ -130,4 +130,17 @@ describe("CommunityPolicyPage Invite people row", () => {
     // then
     expect(screen.queryByText("Invite people")).not.toBeInTheDocument();
   });
+
+  it("notes no axis in a self-serve community, which can never hold organization-wide health access", () => {
+    // given
+    vi.mocked(useCurrentOrganization).mockReturnValue({
+      data: { id: "rust-hub", kind: "HUB" },
+    } as ReturnType<typeof useCurrentOrganization>);
+
+    // when
+    renderPage();
+
+    // then
+    expect(screen.queryByText(/organization-wide health access/)).toBeNull();
+  });
 });

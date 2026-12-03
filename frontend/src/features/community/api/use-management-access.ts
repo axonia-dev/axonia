@@ -1,3 +1,4 @@
+import { usePermissions } from "@/features/admin/api/use-permissions";
 import { useManagementPolicyQuery } from "@/features/community/api/use-management-policy";
 import { useMyMembership } from "@/features/community/api/use-membership";
 import { curated } from "@/features/community/domain/management-policy";
@@ -23,11 +24,13 @@ export interface ManagementAccess {
 }
 
 /** What the current user may manage in this community: an organizer may do all;
- *  a member may do each section its management-policy axis opens. UX-only: the
- *  backend enforces the same rule. */
+ *  a member may do each section its management-policy axis opens; an organization
+ *  role holding `health:read` opens health, member or not. UX-only: the backend
+ *  enforces the same rule. */
 export function useManagementAccess(slug: string): ManagementAccess {
   const membershipQuery = useMyMembership(slug);
   const policyQuery = useManagementPolicyQuery(slug);
+  const permissions = usePermissions();
   const membership = membershipQuery.data;
   const policy = policyQuery.data ?? curated();
   const organizer = membership?.role === "ORGANIZER";
@@ -42,7 +45,7 @@ export function useManagementAccess(slug: string): ManagementAccess {
     archive: open(policy.canArchiveCommunity),
     managementPolicy: organizer,
     curation: open(policy.canCurateTags),
-    health: open(policy.canViewHealth),
+    health: open(policy.canViewHealth) || permissions.can("health:read"),
     invite: open(policy.canInviteMembers),
     communication: open(policy.canManageCommunication),
     credit: open(policy.canCreditContributions),
@@ -51,6 +54,9 @@ export function useManagementAccess(slug: string): ManagementAccess {
     ...access,
     any: Object.values(access).some(Boolean),
     member: membership !== undefined && membership !== null,
-    isLoading: membershipQuery.isLoading || policyQuery.isLoading,
+    isLoading:
+      membershipQuery.isLoading ||
+      policyQuery.isLoading ||
+      permissions.isLoading,
   };
 }

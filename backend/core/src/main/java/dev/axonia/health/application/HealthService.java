@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import dev.axonia.health.api.spi.ArtifactSignals;
 import dev.axonia.health.api.spi.DirectorySignals;
 import dev.axonia.health.api.spi.EventsSignals;
+import dev.axonia.health.api.spi.HealthReadGate;
 import dev.axonia.health.api.spi.MembershipSignals;
 import dev.axonia.health.api.spi.OpeningSignals;
 import dev.axonia.health.api.spi.PresenceSignals;
@@ -45,12 +46,13 @@ public class HealthService {
     private final CurrentUser currentUser;
     private final PresenceSignals presenceSignals;
     private final OpeningSignals openingSignals;
+    private final HealthReadGate healthReadGate;
     private final Clock clock;
 
     public HealthSnapshot snapshot(String slug, int windowDays) {
 
         var communityId = membershipSignals.communityIdForSlug(slug);
-        if (!membershipSignals.canViewHealth(communityId, currentUser.userId())) {
+        if (!canView(communityId)) {
             throw new ForbiddenException("Community health is not open to you");
         }
 
@@ -62,6 +64,11 @@ public class HealthService {
 
         var snapshot = dialsOf(new Scope(organizationId, communityId, window), cohorts);
         return snapshot.toBuilder().diagnosis(DiagnosisEngine.diagnose(snapshot)).build();
+    }
+
+    private boolean canView(long communityId) {
+
+        return membershipSignals.canViewHealth(communityId, currentUser.userId()) || healthReadGate.holdsHealthRead();
     }
 
     /**

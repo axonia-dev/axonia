@@ -14,6 +14,9 @@ import {
   renderPanel,
 } from "@/test/health-view";
 
+vi.mock("@/features/community/api/use-management-access", () => ({
+  useManagementAccess: vi.fn(),
+}));
 vi.mock("@/features/health/api/use-health", () => ({
   useHealthSnapshot: vi.fn(),
 }));

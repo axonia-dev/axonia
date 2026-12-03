@@ -24,10 +24,16 @@ const PEOPLE_AXES = [
   { key: "canCurateTags", label: "Curate the expertise taxonomy" },
   { key: "canCreditContributions", label: "Credit contributions" },
   { key: "canViewHealth", label: "View community health" },
-] as const satisfies ReadonlyArray<{
-  key: keyof ManagementPolicy;
-  label: string;
-}>;
+] as const satisfies ManagementAxes;
+
+const HEALTH_NOTE =
+  "Also visible to roles with organization-wide health access.";
+
+function withHealthNote(axes: ManagementAxes): ManagementAxes {
+  return axes.map((axis) =>
+    axis.key === "canViewHealth" ? { ...axis, note: HEALTH_NOTE } : axis,
+  );
+}
 
 /**
  * Everything about how this community reaches its people: the settings page that decides whether
@@ -64,14 +70,17 @@ const INVITE_AXIS = {
   label: "Invite people",
 } as const satisfies { key: keyof ManagementPolicy; label: string };
 
+/** `note` discloses access to the axis that the policy does not govern. */
 export type ManagementAxes = ReadonlyArray<{
   key: keyof ManagementPolicy;
   label: string;
+  note?: string;
 }>;
 
-export function peopleAxes(isHub: boolean): ManagementAxes {
-  return isHub ? [...PEOPLE_AXES, INVITE_AXIS] : PEOPLE_AXES;
-}
+export const HUB_PEOPLE_AXES: ManagementAxes = [...PEOPLE_AXES, INVITE_AXIS];
+
+export const ORGANIZATION_PEOPLE_AXES: ManagementAxes =
+  withHealthNote(PEOPLE_AXES);
 
 interface CountOpenInput {
   canContribute: boolean;

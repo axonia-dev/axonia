@@ -12,7 +12,7 @@ import {
 } from "@/features/admin/domain/permission-catalog";
 
 describe("permission catalog", () => {
-  it("contains the 21 open codes and none of the retired ones", () => {
+  it("contains the 22 open codes and none of the retired ones", () => {
     const byCode = (a: string, b: string) => a.localeCompare(b);
     const codes = [...PERMISSION_CATALOG.map((p) => p.code)].sort(byCode);
     expect(codes).toEqual(
@@ -21,6 +21,7 @@ describe("permission catalog", () => {
         "community:create",
         "community_kind:read",
         "community_kind:write",
+        "health:read",
         "library_type:read",
         "library_type:write",
         "member:read",
@@ -83,6 +84,23 @@ describe("permission catalog", () => {
     ]);
   });
 
+  it("files starting a community and reading every community's health under Communities", () => {
+    const communities = openPermissionCatalog.groups.find(
+      (g) => g.label === "Communities",
+    );
+    expect(communities?.permissions.map((p) => p.code)).toEqual([
+      "community:create",
+      "health:read",
+    ]);
+    expect(permissionIn(openPermissionCatalog, "health:read")).toMatchObject({
+      action: "read",
+      enterpriseOnly: true,
+      label: "View community health",
+      description:
+        "See the health dashboard of every community, without joining it.",
+    });
+  });
+
   it("togglePermission adds when absent and removes when present", () => {
     expect(togglePermission([], "member:read")).toEqual(["member:read"]);
     expect(togglePermission(["member:read"], "member:read")).toEqual([]);
@@ -90,7 +108,7 @@ describe("permission catalog", () => {
 });
 
 describe("kind-aware catalog", () => {
-  it("flags exactly the six open enterprise-only codes", () => {
+  it("flags exactly the seven open enterprise-only codes", () => {
     const flagged = PERMISSION_CATALOG.filter((p) => p.enterpriseOnly).map(
       (p) => p.code,
     );
@@ -101,6 +119,7 @@ describe("kind-aware catalog", () => {
         "community_kind:read",
         "community_kind:write",
         "community:create",
+        "health:read",
         "organization:export",
       ]),
     );
@@ -112,6 +131,7 @@ describe("kind-aware catalog", () => {
     );
     expect(codes).toHaveLength(15);
     expect(codes).not.toContain("community:create");
+    expect(codes).not.toContain("health:read");
     expect(codes).not.toContain("scim:write");
     expect(codes).not.toContain("scim:read");
     expect(codes).not.toContain("community_kind:read");

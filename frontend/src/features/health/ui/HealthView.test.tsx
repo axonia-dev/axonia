@@ -13,6 +13,9 @@ import {
   renderHealthView,
 } from "@/test/health-view";
 
+vi.mock("@/features/community/api/use-management-access", () => ({
+  useManagementAccess: vi.fn(),
+}));
 vi.mock("@/features/health/api/use-health", () => ({
   useHealthSnapshot: vi.fn(),
 }));
@@ -109,6 +112,47 @@ describe("HealthView", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the next move from a viewer who is not a member, who cannot schedule", () => {
+    // given - an organization role reading health without joining
+    const dormant = troubledSnapshotFixture();
+    dormant.cadence = {
+      ...dormant.cadence,
+      rhythm: "DORMANT",
+      sessionsHeld: 0,
+      status: { code: "DORMANT", level: "WORRY" },
+    };
+    mockLoaded(dormant);
+
+    // when
+    renderHealthView({ member: false });
+
+    // then
+    expect(screen.getByText("This community is quiet")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Schedule a session" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("holds the next move back until membership is resolved", () => {
+    // given
+    const dormant = troubledSnapshotFixture();
+    dormant.cadence = {
+      ...dormant.cadence,
+      rhythm: "DORMANT",
+      sessionsHeld: 0,
+      status: { code: "DORMANT", level: "WORRY" },
+    };
+    mockLoaded(dormant);
+
+    // when
+    renderHealthView({ isLoading: true });
+
+    // then
+    expect(
+      screen.queryByRole("link", { name: "Schedule a session" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the next move away from a community that is alive", () => {
     // given
     mockLoaded(troubledSnapshotFixture());
@@ -130,7 +174,9 @@ describe("HealthView", () => {
     renderHealthView();
 
     // then
-    expect(screen.getByRole("alert")).toHaveTextContent(/organizers/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Community health is not open to this account.",
+    );
   });
 
   it("falls back to a generic failure message", () => {

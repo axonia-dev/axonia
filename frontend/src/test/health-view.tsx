@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, vi } from "vitest";
 
+import { useManagementAccess } from "@/features/community/api/use-management-access";
 import { useHealthSnapshot } from "@/features/health/api/use-health";
 import type { Chapter } from "@/features/health/domain/finding-routing";
 import { CHAPTER_OF } from "@/features/health/domain/finding-routing";
@@ -58,7 +59,16 @@ export function mockLoading() {
   } as never);
 }
 
-export function renderHealthView(): RenderResult {
+/** Each importer also declares its own `vi.mock` of `useManagementAccess`. */
+export function renderHealthView({
+  member = true,
+  isLoading = false,
+} = {}): RenderResult {
+  vi.mocked(useManagementAccess).mockReturnValue({
+    health: true,
+    member,
+    isLoading,
+  } as never);
   return render(
     <MemoryRouter>
       <HealthView slug="ring" />

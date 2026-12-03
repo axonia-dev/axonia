@@ -1,11 +1,15 @@
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { usePermissions } from "@/features/admin/api/use-permissions";
 import type { ManagementAccess } from "@/features/community/api/use-management-access";
 import { useManagementAccess } from "@/features/community/api/use-management-access";
 import { useManagementPolicyQuery } from "@/features/community/api/use-management-policy";
 import { useMyMembership } from "@/features/community/api/use-membership";
 
+vi.mock("@/features/admin/api/use-permissions", () => ({
+  usePermissions: vi.fn(),
+}));
 vi.mock("@/features/community/api/use-membership", () => ({
   useMyMembership: vi.fn(),
 }));
@@ -40,6 +44,17 @@ function given(
     isLoading,
   } as never);
 }
+
+function holding(permissions: ReadonlyArray<string>, isLoading = false) {
+  vi.mocked(usePermissions).mockReturnValue({
+    can: (permission: string) => permissions.includes(permission),
+    isLoading,
+  } as never);
+}
+
+beforeEach(() => {
+  holding([]);
+});
 
 describe("useManagementAccess", () => {
   it("grants an organizer everything", () => {
@@ -165,6 +180,67 @@ describe("useManagementAccess", () => {
       });
     },
   );
+
+  it("a non-member holding health:read gets health and nothing else", () => {
+    // given
+    given(null);
+    holding(["health:read"]);
+
+    // when
+    const { result } = renderHook(() => useManagementAccess("backend-guild"));
+
+    // then
+    expect(result.current).toEqual({
+      ...closedAccess,
+      health: true,
+      any: true,
+      member: false,
+    });
+  });
+
+  it("a member with the axis closed holding health:read gets health", () => {
+    // given
+    given("MEMBER");
+    holding(["health:read"]);
+
+    // when
+    const { result } = renderHook(() => useManagementAccess("backend-guild"));
+
+    // then
+    expect(result.current).toEqual({
+      ...closedAccess,
+      health: true,
+      any: true,
+    });
+  });
+
+  it("without health:read a non-member gets nothing", () => {
+    // given
+    given(null, { ...closedPolicy, canViewHealth: true });
+    holding(["community:create"]);
+
+    // when
+    const { result } = renderHook(() => useManagementAccess("backend-guild"));
+
+    // then
+    expect(result.current).toEqual({
+      ...closedAccess,
+      any: false,
+      member: false,
+    });
+  });
+
+  it("reports loading while the caller's permissions have not resolved", () => {
+    // given
+    given(null);
+    holding([], true);
+
+    // when
+    const { result } = renderHook(() => useManagementAccess("backend-guild"));
+
+    // then
+    expect(result.current.isLoading).toBe(true);
+  });
 
   it("reports loading while membership or policy has not resolved", () => {
     // given

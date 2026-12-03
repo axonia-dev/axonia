@@ -1,15 +1,18 @@
 import { useId, useState } from "react";
-import { SwitchButton, SwitchField } from "react-aria-components";
+import { SwitchButton, SwitchField, Text } from "react-aria-components";
 
+import { SWITCH_CONTROL_INDENT } from "@/components/ui/Switch";
 import { cn } from "@/lib/cn";
 
 interface PolicyAxis<K extends string> {
   key: K;
   label: string;
+  note?: string;
 }
 
 interface AxisRowProps {
   label: string;
+  note: string | undefined;
   selected: boolean;
   danger: boolean;
   onChange: (next: boolean) => void;
@@ -22,6 +25,7 @@ interface AxisRowProps {
  */
 function AxisRow({
   label,
+  note,
   selected,
   danger,
   onChange,
@@ -34,7 +38,11 @@ function AxisRow({
   }
 
   return (
-    <SwitchField isSelected={selected} onChange={handleChange} className="flex">
+    <SwitchField
+      isSelected={selected}
+      onChange={handleChange}
+      className="flex flex-col gap-0.5"
+    >
       <SwitchButton className="group flex flex-1 cursor-pointer items-center gap-3">
         <span
           aria-hidden="true"
@@ -69,6 +77,14 @@ function AxisRow({
           </span>
         </span>
       </SwitchButton>
+      {note !== undefined && (
+        <Text
+          slot="description"
+          className={cn("text-muted-foreground text-xs", SWITCH_CONTROL_INDENT)}
+        >
+          {note}
+        </Text>
+      )}
     </SwitchField>
   );
 }
@@ -132,10 +148,11 @@ export function PolicyToggleGroup<K extends string>({
         </span>
       </div>
       <div className="flex flex-col gap-3">
-        {axes.map(({ key, label }) => (
+        {axes.map(({ key, label, note }) => (
           <AxisRow
             key={key}
             label={label}
+            note={note}
             selected={value[key]}
             danger={danger}
             onChange={(next) => onToggle(key, next)}

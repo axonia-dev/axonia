@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useManagementAccess } from "@/features/community/api/use-management-access";
 import { useHealthSnapshot } from "@/features/health/api/use-health";
 import type { HealthSnapshot } from "@/features/health/domain/health";
 import { summaryOf } from "@/features/health/domain/summary";
@@ -21,7 +22,7 @@ const WINDOWS = [
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
-    return "Only this community's organizers can see its health.";
+    return "Community health is not open to this account.";
   }
   return "Could not load the health snapshot.";
 }
@@ -35,6 +36,7 @@ function Dashboard({
   snapshot,
   slug,
 }: Readonly<{ snapshot: HealthSnapshot; slug: string }>) {
+  const { member, isLoading } = useManagementAccess(slug);
   return (
     <div className="mt-[22px] flex flex-col gap-3.5">
       <GlanceRow snapshot={snapshot} />
@@ -52,6 +54,7 @@ function Dashboard({
         <QuietCommunityCard
           slug={slug}
           joins={snapshot.membershipGrowth.joins}
+          canSchedule={!isLoading && member}
         />
       )}
     </div>

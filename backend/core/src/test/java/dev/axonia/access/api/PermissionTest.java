@@ -45,6 +45,7 @@ class PermissionTest {
         assertThat(Permission.COMMUNICATION_WRITE.code()).isEqualTo("communication:write");
         assertThat(Permission.REACTION_READ.code()).isEqualTo("reaction:read");
         assertThat(Permission.REACTION_WRITE.code()).isEqualTo("reaction:write");
+        assertThat(Permission.HEALTH_READ.code()).isEqualTo("health:read");
     }
 
     @Test
@@ -54,12 +55,12 @@ class PermissionTest {
     }
 
     @Test
-    void catalog_hasExactlyTheTwentyOneOpenCodes() {
+    void catalog_hasExactlyTheTwentyTwoOpenCodes() {
         var codes = Permission.OPEN.stream().map(Permission::code).toList();
         assertThat(codes).containsExactlyInAnyOrder("organization:write", "organization:delete", "ownership:transfer",
                 "member:read", "member:write", "role:read", "role:assign", "role:write", "scim:read", "scim:write",
                 "community_kind:read", "community_kind:write", "library_type:read", "library_type:write",
                 "section_type:read", "section_type:write", "community:create", "organization:export",
-                "communication:write", "reaction:read", "reaction:write");
+                "communication:write", "reaction:read", "reaction:write", "health:read");
     }
 }

@@ -41,11 +41,12 @@ public record Permission(String code) {
     public static final Permission COMMUNICATION_WRITE = new Permission("communication:write");
     public static final Permission REACTION_READ = new Permission("reaction:read");
     public static final Permission REACTION_WRITE = new Permission("reaction:write");
+    public static final Permission HEALTH_READ = new Permission("health:read");
 
     public static final Set<Permission> OPEN = Set.of(ORGANIZATION_WRITE, ORGANIZATION_DELETE, OWNERSHIP_TRANSFER,
             MEMBER_READ, MEMBER_WRITE, ROLE_READ, ROLE_ASSIGN, ROLE_WRITE, SCIM_READ, SCIM_WRITE, COMMUNITY_KIND_READ,
             COMMUNITY_KIND_WRITE, LIBRARY_TYPE_READ, LIBRARY_TYPE_WRITE, SECTION_TYPE_READ, SECTION_TYPE_WRITE,
-            COMMUNITY_CREATE, ORGANIZATION_EXPORT, COMMUNICATION_WRITE, REACTION_READ, REACTION_WRITE);
+            COMMUNITY_CREATE, ORGANIZATION_EXPORT, COMMUNICATION_WRITE, REACTION_READ, REACTION_WRITE, HEALTH_READ);
 
     public Permission {
         if (code == null || !RESOURCE_AND_ACTION.matcher(code).matches()) {

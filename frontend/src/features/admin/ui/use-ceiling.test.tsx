@@ -61,6 +61,7 @@ describe("the caller's ceiling", () => {
     expect(result.current.held).toBe(HELD);
     expect(result.current.known.has("scim:write")).toBe(true);
     expect(result.current.known.has("community:create")).toBe(true);
+    expect(result.current.known.has("health:read")).toBe(true);
     expect(result.current.known.has("sso:read")).toBe(false);
   });
 

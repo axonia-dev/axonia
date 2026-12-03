@@ -26,6 +26,7 @@ import dev.axonia.health.api.SeriesPulse;
 import dev.axonia.health.api.spi.ArtifactSignals;
 import dev.axonia.health.api.spi.DirectorySignals;
 import dev.axonia.health.api.spi.EventsSignals;
+import dev.axonia.health.api.spi.HealthReadGate;
 import dev.axonia.health.api.spi.MembershipSignals;
 import dev.axonia.health.api.spi.OpeningSignals;
 import dev.axonia.health.api.spi.PresenceSignals;
@@ -93,10 +94,13 @@ class HealthServiceTest {
     @Mock
     private OpeningSignals openingSignals;
 
+    @Mock
+    private HealthReadGate healthReadGate;
+
     private HealthService sut() {
 
         return new HealthService(eventsSignals, artifactSignals, reuseSignals, recognitionSignals, membershipSignals,
-                directorySignals, organizationContext, currentUser, presenceSignals, openingSignals,
+                directorySignals, organizationContext, currentUser, presenceSignals, openingSignals, healthReadGate,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -451,6 +455,7 @@ class HealthServiceTest {
 
         // when / then
         assertThat(sut().snapshot("backend-guild", 90)).isNotNull();
+        verify(healthReadGate, never()).holdsHealthRead();
     }
 
     @Test
@@ -463,6 +468,34 @@ class HealthServiceTest {
 
         // when / then
         assertThatThrownBy(() -> sut().snapshot("backend-guild", 90)).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void aNonMemberHoldingHealthReadSeesTheSnapshot() {
+
+        // given
+        when(membershipSignals.communityIdForSlug("backend-guild")).thenReturn(1L);
+        lenient().when(currentUser.userId()).thenReturn("manager");
+        lenient().when(membershipSignals.canViewHealth(1L, "manager")).thenReturn(false);
+        when(healthReadGate.holdsHealthRead()).thenReturn(true);
+        givenQuietSignals();
+
+        // when / then
+        assertThat(sut().snapshot("backend-guild", 90)).isNotNull();
+    }
+
+    @Test
+    void aNonMemberWithoutHealthReadIsRefused() {
+
+        // given
+        when(membershipSignals.communityIdForSlug("backend-guild")).thenReturn(1L);
+        when(currentUser.userId()).thenReturn("manager");
+        when(membershipSignals.canViewHealth(1L, "manager")).thenReturn(false);
+        when(healthReadGate.holdsHealthRead()).thenReturn(false);
+
+        // when / then
+        assertThatThrownBy(() -> sut().snapshot("backend-guild", 90)).isInstanceOf(ForbiddenException.class)
+                .hasMessage("Community health is not open to you");
     }
 
     @Test

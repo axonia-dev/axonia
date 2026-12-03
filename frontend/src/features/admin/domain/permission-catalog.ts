@@ -107,6 +107,15 @@ export const PERMISSION_CATALOG: ReadonlyArray<PermissionDef> = [
     label: "Start communities",
     description: "Start a new community in the organization.",
   },
+  {
+    code: "health:read",
+    group: "Communities",
+    action: "read",
+    enterpriseOnly: true,
+    label: "View community health",
+    description:
+      "See the health dashboard of every community, without joining it.",
+  },
   // Catalog
   {
     code: "community_kind:read",

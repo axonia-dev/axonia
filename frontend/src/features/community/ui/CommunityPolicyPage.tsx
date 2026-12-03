@@ -21,9 +21,10 @@ import {
   COMMUNICATION_AXES,
   countOpen,
   DANGER_AXES,
+  HUB_PEOPLE_AXES,
   IDENTITY_AXES,
   type ManagementAxes,
-  peopleAxes,
+  ORGANIZATION_PEOPLE_AXES,
 } from "@/features/community/ui/policy-axes";
 import { PolicyToggleGroup } from "@/features/community/ui/PolicyToggleGroup";
 import { cn } from "@/lib/cn";
@@ -92,7 +93,7 @@ function PolicyEditor({
     });
   };
 
-  const people = peopleAxes(isHub);
+  const people = isHub ? HUB_PEOPLE_AXES : ORGANIZATION_PEOPLE_AXES;
   const managementAxes: ManagementAxes = [
     ...IDENTITY_AXES,
     ...people,
