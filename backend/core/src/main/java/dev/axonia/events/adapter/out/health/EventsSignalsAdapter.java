@@ -27,6 +27,7 @@ import dev.axonia.health.api.BucketedSeries;
 import dev.axonia.health.api.FeedbackAverages;
 import dev.axonia.health.api.SeriesPulse;
 import dev.axonia.health.api.spi.EventsSignals;
+import dev.axonia.shared.api.persistence.BucketCountQuery;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -72,6 +73,18 @@ class EventsSignalsAdapter implements EventsSignals {
 
     private static final String SESSION_BUCKET = "least(floor(extract(epoch FROM (cs.scheduled_at - :from))"
             + " / :bucketSeconds), :lastBucket)::int";
+
+    private static final String RECORDED_SEATS = """
+            FROM (
+                SELECT cs.scheduled_at, coalesce(cs.guest_count, 0) + (
+                           SELECT count(*) FROM session_audience a
+                           WHERE a.organization_id = cs.organization_id AND a.session_id = cs.id
+                       ) AS seats
+                FROM community_session cs
+                WHERE cs.organization_id = :organizationId AND cs.community_id = :communityId AND cs.status = 'HELD'
+                  AND cs.audience_recorded_at IS NOT NULL AND cs.scheduled_at >= :from AND cs.scheduled_at < :to
+            ) cs
+            """;
 
     private static final String TOPIC_BUCKET = "least(floor(extract(epoch FROM (t.created_at - :from))"
             + " / :bucketSeconds), :lastBucket)::int";
@@ -269,6 +282,24 @@ class EventsSignalsAdapter implements EventsSignals {
                   AND audience_recorded_at IS NULL AND scheduled_at >= :from AND scheduled_at < :to
                 """;
         return Objects.requireNonNull(jdbc.queryForObject(sql, window(communityId, from, to), Integer.class));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long attended(long communityId, Instant from, Instant to) {
+
+        return Objects.requireNonNull(jdbc.queryForObject("SELECT coalesce(sum(seats), 0) " + RECORDED_SEATS,
+                window(communityId, from, to), Long.class));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> attendedPerBucket(long communityId, Instant from, Instant to, int buckets) {
+
+        var sql = "SELECT " + SESSION_BUCKET + " AS bucket, sum(seats) AS n " + RECORDED_SEATS + " GROUP BY 1";
+        var read = BucketedSeries.Read.builder().organizationId(organizationContext.organizationId())
+                .communityId(communityId).from(from).to(to).buckets(buckets).build();
+        return read.series(BucketCountQuery.counts(jdbc.queryForList(sql, read.query().parameters())));
     }
 
     @Override

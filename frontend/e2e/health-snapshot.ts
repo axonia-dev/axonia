@@ -32,6 +32,7 @@ export const healthSnapshot = {
     unrecordedSessions: 0,
   },
   interest: { people: 6, trend: trend(4, "UP") },
+  attendance: { attended: 18, trend: trend(12, "UP") },
   engagement: { loves: 1, trend: trend(0, "UP") },
   membershipGrowth: { joins: 2, memberCount: 2, trend: trend(0, "UP") },
   reach: {
@@ -71,6 +72,7 @@ export const healthSnapshot = {
     talks: [0, 5, 0, 0, 0, 0, 4, 0, 0, 0, 4, 0],
     people: [2, 8, 3, 2, 1, 2, 7, 3, 2, 4, 6, 5],
     joins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+    attended: [0, 9, 0, 0, 0, 0, 5, 0, 0, 0, 4, 0],
   },
   heldSessionDates: [
     "2026-08-25T17:00:00Z",

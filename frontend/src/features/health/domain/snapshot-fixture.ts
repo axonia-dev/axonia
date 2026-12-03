@@ -62,6 +62,7 @@ export function snapshotFixture(
       unrecordedSessions: 0,
     },
     interest: { people: 6, trend: { previous: 4, direction: "UP" } },
+    attendance: { attended: 18, trend: { previous: 12, direction: "UP" } },
     engagement: { loves: 1, trend: { previous: 0, direction: "UP" } },
     membershipGrowth: {
       joins: 2,
@@ -94,6 +95,7 @@ export function snapshotFixture(
       talks: [0, 5, 0, 0, 0, 0, 4, 0, 0, 0, 4, 0],
       people: [2, 8, 3, 2, 1, 2, 7, 3, 2, 4, 6, 5],
       joins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+      attended: [0, 9, 0, 0, 0, 0, 5, 0, 0, 0, 4, 0],
     },
     heldSessionDates: [
       "2026-08-25T17:00:00Z",
@@ -135,6 +137,7 @@ export function troubledSnapshotFixture(): HealthSnapshot {
       unrecordedSessions: 0,
     },
     interest: { people: 6, trend: { previous: 4, direction: "UP" } },
+    attendance: { attended: 3, trend: { previous: 14, direction: "DOWN" } },
     engagement: { loves: 0, trend: { previous: 2, direction: "DOWN" } },
     membershipGrowth: {
       joins: 0,
@@ -166,6 +169,7 @@ export function troubledSnapshotFixture(): HealthSnapshot {
       talks: [0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0],
       people: [1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0],
       joins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      attended: [0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0],
     },
     heldSessionDates: ["2026-09-09T10:00:00Z"],
     diagnosis: {

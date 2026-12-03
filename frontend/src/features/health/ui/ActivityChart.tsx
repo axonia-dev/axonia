@@ -32,23 +32,26 @@ interface Bucket {
   span: Span;
   talks: number;
   people: number;
+  attended: number;
   joins: number;
 }
 
 function bucketsOf(series: Series, span: Span): Bucket[] {
   return bucketSpans(span, BUCKETS).map((bucketSpan, index) => ({
     span: bucketSpan,
-    talks: series.talks[index] ?? 0,
-    people: series.people[index] ?? 0,
-    joins: series.joins[index] ?? 0,
+    talks: series.talks.at(index) ?? 0,
+    people: series.people.at(index) ?? 0,
+    attended: series.attended.at(index) ?? 0,
+    joins: series.joins.at(index) ?? 0,
   }));
 }
 
 function countsOf(bucket: Bucket): string[] {
   return [
     plural(bucket.talks, "talk"),
-    plural(bucket.people, "person"),
-    plural(bucket.joins, "join"),
+    `${plural(bucket.people, "person")} involved`,
+    `${bucket.attended} attended`,
+    plural(bucket.joins, "new member"),
   ];
 }
 
@@ -59,9 +62,9 @@ function summaryOf(buckets: Bucket[], windowDays: number): string {
   return `Last ${windowDays} days: ${plural(
     sum((b) => b.talks),
     "talk",
-  )}, ${plural(
+  )}, ${sum((b) => b.attended)} attended, ${plural(
     sum((b) => b.joins),
-    "join",
+    "new member",
   )}, at most ${plural(peak, "person")} involved in one stretch`;
 }
 
@@ -165,7 +168,7 @@ function tipPlacement(index: number): { left: string; className: string } {
 }
 
 function Tip({ bucket, index }: Readonly<{ bucket: Bucket; index: number }>) {
-  const [talks, people, joins] = countsOf(bucket);
+  const [talks, people, attended, joins] = countsOf(bucket);
   const placement = tipPlacement(index);
   return (
     <div
@@ -180,6 +183,7 @@ function Tip({ bucket, index }: Readonly<{ bucket: Bucket; index: number }>) {
       <p className="text-muted-foreground">{dayRange(bucket.span)}</p>
       <p className="font-semibold">{talks}</p>
       <p>{people}</p>
+      <p>{attended}</p>
       <p>{joins}</p>
     </div>
   );
@@ -189,7 +193,7 @@ function Legend() {
   const entries = [
     { label: "talks given", swatch: "size-[9px] rounded-[3px] bg-data-1" },
     { label: "people involved", swatch: "h-0.5 w-3 rounded-full bg-data-2" },
-    { label: "joins", swatch: "size-[9px] rounded-[3px] bg-data-3" },
+    { label: "new members", swatch: "size-[9px] rounded-[3px] bg-data-3" },
   ];
   return (
     <ul className="text-muted-foreground flex flex-wrap gap-x-3.5 gap-y-1 text-xs">
@@ -204,8 +208,9 @@ function Legend() {
 }
 
 /**
- * Talks as bars over people involved as a curve and its soft area, joins as small bars on their own
- * scale, over the snapshot's twelve buckets. Drawn in the community's data tones only.
+ * Talks as bars over people involved as a curve and its soft area, new members as small bars on
+ * their own scale, over the snapshot's twelve buckets. Attended is read in the tip only. Drawn in
+ * the community's data tones only.
  */
 export function ActivityChart({
   series,
@@ -215,9 +220,11 @@ export function ActivityChart({
   const [active, setActive] = useState<number | null>(null);
   const span = windowSpan(windowId, generatedAt);
   const buckets = bucketsOf(series, span);
-  const activeBucket = active === null ? undefined : buckets[active];
+  const activeBucket = active === null ? undefined : buckets.at(active);
   const ticks = [
-    ...AXIS_TICKS.map((index) => buckets[index]?.span.startMs ?? span.startMs),
+    ...AXIS_TICKS.map(
+      (index) => buckets.at(index)?.span.startMs ?? span.startMs,
+    ),
     span.endMs,
   ];
 

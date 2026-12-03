@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HealthSnapshotTest {
 
     @Test
-    void series_isThreeEmptyListsWhenNoneWasAssembled() {
+    void series_isFourEmptyListsWhenNoneWasAssembled() {
 
         // A null series serializes as `"series": null`, which the frontend's schema rejects
         // outright. The list fields default to empty for the same reason.
@@ -20,13 +20,14 @@ class HealthSnapshotTest {
         assertThat(snapshot.series().talks()).isEmpty();
         assertThat(snapshot.series().people()).isEmpty();
         assertThat(snapshot.series().joins()).isEmpty();
+        assertThat(snapshot.series().attended()).isEmpty();
         assertThat(snapshot.heldSessionDates()).isEmpty();
     }
 
     @Test
     void series_isKeptAsGiven() {
 
-        var series = new HealthSnapshot.Series(List.of(1L), List.of(2L), List.of(3L));
+        var series = new HealthSnapshot.Series(List.of(1L), List.of(2L), List.of(3L), List.of(4L));
         var held = List.of(Instant.parse("2026-04-02T17:00:00Z"));
 
         var snapshot = HealthSnapshot.builder().window("90d").series(series).heldSessionDates(held).build();

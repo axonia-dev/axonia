@@ -50,6 +50,11 @@ export const healthSnapshotSchema = z.object({
     people: z.number(),
     trend: trendSchema,
   }),
+  /** Seats filled at held sessions with a recorded audience, guests included: a person counts once per session. */
+  attendance: z.object({
+    attended: z.number(),
+    trend: trendSchema,
+  }),
   engagement: z.object({
     loves: z.number(),
     trend: trendSchema,
@@ -96,6 +101,7 @@ export const healthSnapshotSchema = z.object({
     talks: z.array(z.number()),
     people: z.array(z.number()),
     joins: z.array(z.number()),
+    attended: z.array(z.number()),
   }),
   heldSessionDates: z.array(z.string()),
   diagnosis: z.object({

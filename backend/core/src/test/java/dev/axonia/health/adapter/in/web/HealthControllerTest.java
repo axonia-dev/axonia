@@ -55,6 +55,7 @@ class HealthControllerTest extends ControllerTestSupport {
                         .lastHeldAt(Instant.parse("2026-06-04T17:00:00Z")).trend(Trend.of(6, 5))
                         .status(Status.of(StatusCode.ON_RHYTHM)).build())
                 .people(new HealthSnapshot.PeopleDial(32, 20, 0, Trend.of(32, 28)))
+                .attendance(new HealthSnapshot.AttendanceDial(57, Trend.of(57, 49)))
                 .engagement(new HealthSnapshot.EngagementDial(41, Trend.of(41, 30)))
                 .membershipGrowth(new HealthSnapshot.MembershipGrowthDial(5, 80, Trend.of(5, 2)))
                 .reach(new HealthSnapshot.CrossTeamReachDial(true, 6, 3, 2, 4, 5, Trend.of(6, 4)))
@@ -65,7 +66,7 @@ class HealthControllerTest extends ControllerTestSupport {
                         .learnedAnswers(41).sessions(6).sessionsTooFew(1).previousEnjoyed(8.6).previousLearned(7.6)
                         .status(Status.of(StatusCode.LEARNING_A_LOT)).build())
                 .payoff(Status.of(StatusCode.PAYING_OFF))
-                .series(new HealthSnapshot.Series(A_SERIES, A_SERIES, A_SERIES))
+                .series(new HealthSnapshot.Series(A_SERIES, A_SERIES, A_SERIES, A_SERIES))
                 .heldSessionDates(List.of(Instant.parse("2026-04-02T17:00:00Z")))
                 .diagnosis(new Diagnosis(List.of(new Finding(Finding.Kind.RISK, Finding.Code.CURATION_LEANS_ON_ONE))))
                 .build();
@@ -111,6 +112,9 @@ class HealthControllerTest extends ControllerTestSupport {
         json.extractingPath("$.series.talks.length()").isEqualTo(12);
         json.extractingPath("$.series.people.length()").isEqualTo(12);
         json.extractingPath("$.series.joins.length()").isEqualTo(12);
+        json.extractingPath("$.series.attended.length()").isEqualTo(12);
+        json.extractingPath("$.attendance.attended").isEqualTo(57);
+        json.extractingPath("$.attendance.trend.direction").isEqualTo("UP");
         json.extractingPath("$.diagnosis.findings[0].code").isEqualTo("CURATION_LEANS_ON_ONE");
         json.extractingPath("$.learning.enjoyed").isEqualTo(8.7);
         json.extractingPath("$.learning.learned").isEqualTo(8.3);

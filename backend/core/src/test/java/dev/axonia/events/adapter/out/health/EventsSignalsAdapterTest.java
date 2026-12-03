@@ -173,6 +173,47 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
     }
 
     @Test
+    void attended_seatsFilledAtHeldSessionsWithARecordedAudienceInWindow() {
+
+        // given erin and hal plus two guests at one session, erin again plus one guest at another, and strays a
+        // dropped predicate would let in: a held session never recorded, one called off, one before the window and
+        // one in another community
+        var communityId = community("backend-guild");
+        var otherCommunityId = community("frontend-guild");
+        var first = heldSession(communityId, INSIDE, INSIDE);
+        present(first, "erin");
+        present(first, "hal");
+        recordAudience(first, 2);
+        var second = heldSession(communityId, ALSO_INSIDE, ALSO_INSIDE);
+        present(second, "erin");
+        recordAudience(second, 1);
+        heldSession(communityId, INSIDE.plusSeconds(3600), INSIDE);
+        present(closedSession(communityId, "CANCELLED", INSIDE, INSIDE), "ivy");
+        present(heldSession(communityId, BEFORE, BEFORE), "gina");
+        present(heldSession(otherCommunityId, INSIDE, INSIDE), "trudy");
+
+        // when
+        var actual = sut.attended(communityId, FROM, TO);
+
+        // then a person counts once per session attended, guests included
+        assertThat(actual).isEqualTo(6);
+    }
+
+    @Test
+    void attended_noneWhenNoAudienceWasRecorded() {
+
+        // given a held session in window whose audience was never recorded
+        var communityId = community("backend-guild");
+        heldSession(communityId, INSIDE, INSIDE);
+
+        // when
+        var actual = sut.attended(communityId, FROM, TO);
+
+        // then
+        assertThat(actual).isZero();
+    }
+
+    @Test
     void talkCounts_excludesSkippedAndCancelledSessions() {
 
         // given alice presents on a held session, bob on a skipped one, carol on a cancelled one
@@ -360,6 +401,30 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
         // then
         assertThat(actual).containsExactlyInAnyOrder(new BucketCredit(4, "bob"), new BucketCredit(6, "bob"),
                 new BucketCredit(9, "dana"));
+    }
+
+    @Test
+    void attendedPerBucket_seatsBySessionStartZeroFilled() {
+
+        // given two people and a guest at a day 2 session, one guest only at a day 2 evening session, one person at a
+        // day 8 session recorded on day 11, and strays outside the window, unrecorded or in another community
+        var communityId = community("backend-guild");
+        var otherCommunityId = community("frontend-guild");
+        var dayTwo = heldSession(communityId, day(2), day(2));
+        present(dayTwo, "bob");
+        present(dayTwo, "dana");
+        recordAudience(dayTwo, 1);
+        recordAudience(heldSession(communityId, day(2).plus(Duration.ofHours(6)), day(2)), 1);
+        present(heldSession(communityId, day(8), day(11)), "bob");
+        heldSession(communityId, day(5), day(5));
+        present(heldSession(communityId, day(13), day(13)), "mallory");
+        present(heldSession(otherCommunityId, day(4), day(4)), "trudy");
+
+        // when
+        var actual = sut.attendedPerBucket(communityId, WINDOW_FROM, WINDOW_TO, BUCKETS);
+
+        // then
+        assertThat(actual).containsExactly(0L, 0L, 4L, 0L, 0L, 0L, 0L, 0L, 1L, 0L, 0L, 0L);
     }
 
     @Test

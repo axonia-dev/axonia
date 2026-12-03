@@ -98,7 +98,7 @@ public class HealthService {
                 .curation(new HealthSnapshot.CurationDial(curation.acts(), curation.topShare()))
                 .cadence(cadenceOf(communityId, window, heldDates, peopleTrend))
                 .people(peopleOf(communityId, window, cohorts.current().involved(), peopleTrend))
-                .interest(interestOf(communityId, window))
+                .interest(interestOf(communityId, window)).attendance(attendanceOf(communityId, window))
                 .engagement(new HealthSnapshot.EngagementDial(loves, Trend.of(loves, previousLoves)))
                 .membershipGrowth(
                         new HealthSnapshot.MembershipGrowthDial(joins, memberCount, Trend.of(joins, previousJoins)))
@@ -145,6 +145,13 @@ public class HealthService {
         var interested = eventsSignals.interestedUserIds(communityId, window.from(), window.now()).size();
         var previous = eventsSignals.interestedUserIds(communityId, window.previousFrom(), window.from()).size();
         return new HealthSnapshot.InterestDial(interested, Trend.of(interested, previous));
+    }
+
+    private HealthSnapshot.AttendanceDial attendanceOf(long communityId, Window window) {
+
+        var attended = eventsSignals.attended(communityId, window.from(), window.now());
+        var previous = eventsSignals.attended(communityId, window.previousFrom(), window.from());
+        return new HealthSnapshot.AttendanceDial(attended, Trend.of(attended, previous));
     }
 
     private HealthSnapshot.CrossTeamReachDial reachOf(String organizationId, Cohorts cohorts) {

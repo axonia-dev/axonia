@@ -59,7 +59,14 @@ function UnrecordedNote({ sessions }: Readonly<{ sessions: number }>) {
 export function AlivePanel({
   snapshot,
 }: Readonly<{ snapshot: HealthSnapshot }>) {
-  const { cadence, membershipGrowth, engagement, interest, people } = snapshot;
+  const {
+    cadence,
+    membershipGrowth,
+    engagement,
+    interest,
+    attendance,
+    people,
+  } = snapshot;
   return (
     <Panel
       id="alive"
@@ -91,7 +98,7 @@ export function AlivePanel({
               trend={membershipGrowth.trend}
             />
           }
-          caption="joined"
+          caption={pluralWord(membershipGrowth.joins, "new member")}
         />
         <Fact
           small
@@ -106,6 +113,14 @@ export function AlivePanel({
           value={interest.people}
           trend={<TrendNote current={interest.people} trend={interest.trend} />}
           caption="said they would go"
+        />
+        <Fact
+          small
+          value={attendance.attended}
+          trend={
+            <TrendNote current={attendance.attended} trend={attendance.trend} />
+          }
+          caption="attended"
         />
       </Facts>
       <UnrecordedNote sessions={people.unrecordedSessions} />

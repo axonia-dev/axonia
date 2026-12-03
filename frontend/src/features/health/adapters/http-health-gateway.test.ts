@@ -53,6 +53,8 @@ describe("httpHealthGateway", () => {
     // then
     expect(snapshot.series.talks).toHaveLength(12);
     expect(snapshot.series.joins).toEqual(raw.series.joins);
+    expect(snapshot.series.attended).toEqual(raw.series.attended);
+    expect(snapshot.attendance).toEqual(raw.attendance);
     expect(snapshot.heldSessionDates).toEqual(raw.heldSessionDates);
   });
 

@@ -153,6 +153,8 @@ class HealthServiceTest {
                 .thenReturn(List.of());
         lenient().when(membershipSignals.joinsPerBucket(anyLong(), any(), any(), eq(Buckets.COUNT)))
                 .thenReturn(TWELVE_ZEROS);
+        lenient().when(eventsSignals.attendedPerBucket(anyLong(), any(), any(), eq(Buckets.COUNT)))
+                .thenReturn(TWELVE_ZEROS);
     }
 
     private static List<Long> bucketsOf(Map<Integer, Long> counts) {
@@ -212,6 +214,7 @@ class HealthServiceTest {
                                 .status(Status.of(StatusCode.PICKING_UP)).build())
                         .people(new HealthSnapshot.PeopleDial(5, 2, 0, Trend.of(5, 2)))
                         .interest(new HealthSnapshot.InterestDial(0, Trend.of(0, 0)))
+                        .attendance(new HealthSnapshot.AttendanceDial(0, Trend.of(0, 0)))
                         .engagement(new HealthSnapshot.EngagementDial(12, Trend.of(12, 8)))
                         .membershipGrowth(new HealthSnapshot.MembershipGrowthDial(3, 10, Trend.of(3, 3)))
                         .reach(new HealthSnapshot.CrossTeamReachDial(true, 3, 2, 1, 3, 3, Trend.of(3, 1)))
@@ -261,6 +264,21 @@ class HealthServiceTest {
         // then saying "I'm going" moves interest and never people involved
         assertThat(actual.interest()).isEqualTo(new HealthSnapshot.InterestDial(2, Trend.of(2, 1)));
         assertThat(actual.people()).isEqualTo(new HealthSnapshot.PeopleDial(0, 0, 2, Trend.of(0, 0)));
+    }
+
+    @Test
+    void snapshot_attendedIsSeatsFilledAgainstThePreviousWindow() {
+
+        // given seven seats filled this window and four the window before
+        givenAViewableCommunity();
+        when(eventsSignals.attended(1L, FROM, NOW)).thenReturn(7L);
+        when(eventsSignals.attended(1L, PREVIOUS_FROM, FROM)).thenReturn(4L);
+
+        // when
+        var actual = sut().snapshot("backend-guild", 90);
+
+        // then
+        assertThat(actual.attendance()).isEqualTo(new HealthSnapshot.AttendanceDial(7, Trend.of(7, 4)));
     }
 
     @Test
@@ -391,6 +409,8 @@ class HealthServiceTest {
                 .thenReturn(List.of(new BucketCredit(3, "carol"), new BucketCredit(3, "gone")));
         var joins = List.of(0L, 0L, 1L, 0L, 0L, 0L, 0L, 2L, 0L, 0L, 0L, 1L);
         when(membershipSignals.joinsPerBucket(1L, FROM, NOW, Buckets.COUNT)).thenReturn(joins);
+        var attended = List.of(0L, 3L, 0L, 0L, 0L, 0L, 5L, 0L, 0L, 0L, 0L, 0L);
+        when(eventsSignals.attendedPerBucket(1L, FROM, NOW, Buckets.COUNT)).thenReturn(attended);
 
         // when
         var actual = sut().snapshot("backend-guild", 90);
@@ -399,6 +419,7 @@ class HealthServiceTest {
         assertThat(actual.series().talks()).containsExactlyElementsOf(bucketsOf(Map.of(1, 2L)));
         assertThat(actual.series().people()).containsExactlyElementsOf(bucketsOf(Map.of(1, 2L, 3, 1L)));
         assertThat(actual.series().joins()).containsExactlyElementsOf(joins);
+        assertThat(actual.series().attended()).containsExactlyElementsOf(attended);
     }
 
     @Test
@@ -421,6 +442,8 @@ class HealthServiceTest {
         verify(eventsSignals, never()).engagementCreditsPerBucket(anyLong(), eq(PREVIOUS_FROM), eq(FROM), anyInt());
         verify(membershipSignals).joinsPerBucket(1L, FROM, NOW, Buckets.COUNT);
         verify(membershipSignals, never()).joinsPerBucket(anyLong(), eq(PREVIOUS_FROM), eq(FROM), anyInt());
+        verify(eventsSignals).attendedPerBucket(1L, FROM, NOW, Buckets.COUNT);
+        verify(eventsSignals, never()).attendedPerBucket(anyLong(), eq(PREVIOUS_FROM), eq(FROM), anyInt());
     }
 
     @Test
@@ -461,6 +484,8 @@ class HealthServiceTest {
         assertThat(actual.reuse().status()).isEqualTo(Status.of(StatusCode.NOTHING_OPENED));
         assertThat(actual.series().talks()).containsExactlyElementsOf(TWELVE_ZEROS);
         assertThat(actual.series().people()).containsExactlyElementsOf(TWELVE_ZEROS);
+        assertThat(actual.series().attended()).containsExactlyElementsOf(TWELVE_ZEROS);
+        assertThat(actual.attendance()).isEqualTo(new HealthSnapshot.AttendanceDial(0, Trend.of(0, 0)));
     }
 
     @Test

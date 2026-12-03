@@ -17,8 +17,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * The activity chart over the current window only, twelve equal buckets: talks and people involved, each credit
- * filtered by the window's already-resolved present people, and joins. The previous window keeps its scalar comparison
- * and is never bucketed - nothing draws that line.
+ * filtered by the window's already-resolved present people, joins, and seats filled at sessions. The previous window
+ * keeps its scalar comparison and is never bucketed - nothing draws that line.
  */
 @RequiredArgsConstructor
 final class SnapshotSeries {
@@ -44,7 +44,8 @@ final class SnapshotSeries {
 
         return new HealthSnapshot.Series(Buckets.zeroFill(talks, Buckets.COUNT),
                 Buckets.zeroFill(sizes(people), Buckets.COUNT),
-                membershipSignals.joinsPerBucket(communityId, from, to, Buckets.COUNT));
+                membershipSignals.joinsPerBucket(communityId, from, to, Buckets.COUNT),
+                eventsSignals.attendedPerBucket(communityId, from, to, Buckets.COUNT));
     }
 
     private static Map<Integer, Long> sizes(Map<Integer, Set<String>> people) {

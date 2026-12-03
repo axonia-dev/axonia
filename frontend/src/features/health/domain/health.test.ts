@@ -38,6 +38,7 @@ const raw = {
     unrecordedSessions: 0,
   },
   interest: { people: 6, trend: { previous: 4, direction: "UP" } },
+  attendance: { attended: 18, trend: { previous: 12, direction: "UP" } },
   engagement: { loves: 1, trend: { previous: 0, direction: "UP" } },
   membershipGrowth: {
     joins: 2,
@@ -81,6 +82,7 @@ const raw = {
     talks: [0, 5, 0, 0, 0, 0, 4, 0, 0, 0, 4, 0],
     people: [2, 8, 3, 2, 1, 2, 7, 3, 2, 4, 6, 5],
     joins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+    attended: [0, 9, 0, 0, 0, 0, 5, 0, 0, 0, 4, 0],
   },
   heldSessionDates: [
     "2026-08-25T17:00:00Z",
@@ -105,6 +107,11 @@ describe("healthSnapshotSchema", () => {
     });
     expect(actual.people.members).toBe(2);
     expect(actual.series.talks).toHaveLength(12);
+    expect(actual.series.attended).toHaveLength(12);
+    expect(actual.attendance).toEqual({
+      attended: 18,
+      trend: { previous: 12, direction: "UP" },
+    });
     expect(actual.diagnosis.findings[0]?.code).toBe("CURATION_LEANS_ON_ONE");
     expect(actual.learning.learned).toBeCloseTo(8.3);
     expect(actual.learning.previousEnjoyed).toBeNull();
@@ -127,6 +134,17 @@ describe("healthSnapshotSchema", () => {
     expect(actual.cadence.medianGapDays).toBeNull();
     expect(actual.cadence.nextSessionAt).toBeNull();
     expect(actual.cadence.lastHeldAt).toBeNull();
+  });
+
+  it("refuses a snapshot without attendance", () => {
+    // when
+    const actual = healthSnapshotSchema.safeParse({
+      ...raw,
+      attendance: undefined,
+    });
+
+    // then
+    expect(actual.success).toBe(false);
   });
 
   it("refuses the retired participation shape", () => {

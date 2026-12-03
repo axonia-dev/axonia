@@ -61,6 +61,15 @@ public interface EventsSignals {
     /** The distinct people who said they would go to a session starting in the window, whatever became of it. */
     Set<String> interestedUserIds(long communityId, Instant from, Instant to);
 
+    /**
+     * Seats filled at held sessions starting in the window whose audience was recorded: each such session's present
+     * people plus its guests, summed over sessions, so a person counts once per session attended.
+     */
+    long attended(long communityId, Instant from, Instant to);
+
+    /** {@link #attended} per bucket over [from, to), bucketed by the session's start, zero-filled. */
+    List<Long> attendedPerBucket(long communityId, Instant from, Instant to, int buckets);
+
     /** Held sessions starting in the window whose audience was never recorded, so their presence is unknown. */
     int unrecordedSessions(long communityId, Instant from, Instant to);
 

@@ -8,6 +8,7 @@ const SERIES = {
   talks: [0, 5, 0, 4, 0, 0, 4, 0, 0, 0, 4, 0],
   people: [2, 8, 3, 7, 1, 2, 7, 3, 2, 4, 6, 5],
   joins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+  attended: [0, 6, 0, 5, 0, 0, 9, 0, 0, 0, 1, 0],
 };
 
 function renderChart() {
@@ -42,7 +43,7 @@ describe("ActivityChart", () => {
     expect(buckets()).toHaveLength(12);
   });
 
-  it("shows a bucket's date range and its three counts on focus", async () => {
+  it("shows a bucket's date range and its four counts on focus", async () => {
     // given
     renderChart();
 
@@ -55,8 +56,56 @@ describe("ActivityChart", () => {
     // then
     expect(screen.getByText("2 Sep to 10 Sep")).toBeVisible();
     expect(screen.getByText("4 talks")).toBeVisible();
-    expect(screen.getByText("7 people")).toBeVisible();
-    expect(screen.getByText("0 joins")).toBeVisible();
+    expect(screen.getByText("7 people involved")).toBeVisible();
+    expect(screen.getByText("5 attended")).toBeVisible();
+    expect(screen.getByText("0 new members")).toBeVisible();
+  });
+
+  it("lists the counts as talks, people involved, attended, then new members", () => {
+    // given
+    renderChart();
+
+    // when
+    fireEvent.mouseEnter(buckets()[3]!);
+
+    // then
+    const lines = [
+      ...document.querySelectorAll<HTMLElement>("[data-tip] p"),
+    ].map((line) => line.textContent);
+    expect(lines).toEqual([
+      "2 Sep to 10 Sep",
+      "4 talks",
+      "7 people involved",
+      "5 attended",
+      "0 new members",
+    ]);
+  });
+
+  it("says one new member and one person involved in the singular", () => {
+    // given
+    render(
+      <ActivityChart
+        series={{ ...SERIES, people: SERIES.people.map(() => 1) }}
+        windowId="90d"
+        generatedAt="2026-11-09T12:00:00Z"
+      />,
+    );
+
+    // when
+    fireEvent.mouseEnter(buckets()[10]!);
+
+    // then
+    expect(screen.getByText("1 person involved")).toBeVisible();
+    expect(screen.getByText("1 new member")).toBeVisible();
+  });
+
+  it("labels the membership bars new members, never joins", () => {
+    // when
+    renderChart();
+
+    // then
+    expect(screen.getByText("new members")).toBeVisible();
+    expect(screen.queryByText(/joins?\b/)).not.toBeInTheDocument();
   });
 
   it("shows a bucket's counts on hover too", () => {
@@ -67,8 +116,9 @@ describe("ActivityChart", () => {
     fireEvent.mouseEnter(buckets()[10]!);
 
     // then
-    expect(screen.getByText("1 join")).toBeVisible();
-    expect(screen.getByText("6 people")).toBeVisible();
+    expect(screen.getByText("1 new member")).toBeVisible();
+    expect(screen.getByText("6 people involved")).toBeVisible();
+    expect(screen.getByText("1 attended")).toBeVisible();
   });
 
   it("hides the counts again when the pointer leaves", () => {
@@ -80,7 +130,7 @@ describe("ActivityChart", () => {
     fireEvent.mouseLeave(buckets()[10]!);
 
     // then
-    expect(screen.queryByText("1 join")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 new member")).not.toBeInTheDocument();
   });
 
   it("names each bucket with its range and counts for a screen reader", () => {
@@ -89,7 +139,7 @@ describe("ActivityChart", () => {
 
     // then
     expect(buckets()[3]).toHaveAccessibleName(
-      "2 Sep to 10 Sep: 4 talks, 7 people, 0 joins",
+      "2 Sep to 10 Sep: 4 talks, 7 people involved, 5 attended, 0 new members",
     );
   });
 
@@ -100,7 +150,7 @@ describe("ActivityChart", () => {
     // then
     expect(
       screen.getByRole("group", {
-        name: "Last 90 days: 17 talks, 2 joins, at most 8 people involved in one stretch",
+        name: "Last 90 days: 17 talks, 21 attended, 2 new members, at most 8 people involved in one stretch",
       }),
     ).toBeInTheDocument();
   });

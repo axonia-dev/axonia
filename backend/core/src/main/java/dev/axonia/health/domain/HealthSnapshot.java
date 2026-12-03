@@ -12,9 +12,9 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record HealthSnapshot(String window, Instant generatedAt, StageDial stage, CurationDial curation,
-        CadenceDial cadence, PeopleDial people, InterestDial interest, EngagementDial engagement,
-        MembershipGrowthDial membershipGrowth, CrossTeamReachDial reach, ReuseDial reuse, LearningDial learning,
-        Status payoff, Series series, List<Instant> heldSessionDates, Diagnosis diagnosis) {
+        CadenceDial cadence, PeopleDial people, InterestDial interest, AttendanceDial attendance,
+        EngagementDial engagement, MembershipGrowthDial membershipGrowth, CrossTeamReachDial reach, ReuseDial reuse,
+        LearningDial learning, Status payoff, Series series, List<Instant> heldSessionDates, Diagnosis diagnosis) {
 
     public HealthSnapshot {
         heldSessionDates = heldSessionDates == null ? List.of() : List.copyOf(heldSessionDates);
@@ -65,6 +65,13 @@ public record HealthSnapshot(String window, Instant generatedAt, StageDial stage
     public record InterestDial(long people, Trend trend) {
     }
 
+    /**
+     * Attended: seats filled at held sessions with a recorded audience, guests included and a person counted once per
+     * session attended. Apart from people involved, which counts each person once whatever they did.
+     */
+    public record AttendanceDial(long attended, Trend trend) {
+    }
+
     public record EngagementDial(long loves, Trend trend) {
     }
 
@@ -94,27 +101,28 @@ public record HealthSnapshot(String window, Instant generatedAt, StageDial stage
 
     /**
      * The activity chart over the window, twelve equal buckets whatever the window's length: talks given, distinct
-     * present people involved, and joins.
+     * present people involved, joins, and seats filled at held sessions with a recorded audience.
      *
      * <p>
      * There is deliberately no member-count series: a leave hard-deletes the membership row, so a historical member
      * count is unknowable and only the joins flow can be drawn.
      */
-    public record Series(List<Long> talks, List<Long> people, List<Long> joins) {
+    public record Series(List<Long> talks, List<Long> people, List<Long> joins, List<Long> attended) {
 
         /**
-         * Three empty series. What a snapshot assembled without one carries, so the wire format is always three arrays
-         * a reader can draw nothing from, never a null a reader has to guard.
+         * Four empty series. What a snapshot assembled without one carries, so the wire format is always four arrays a
+         * reader can draw nothing from, never a null a reader has to guard.
          */
         public static Series empty() {
 
-            return new Series(List.of(), List.of(), List.of());
+            return new Series(List.of(), List.of(), List.of(), List.of());
         }
 
         public Series {
             talks = List.copyOf(talks);
             people = List.copyOf(people);
             joins = List.copyOf(joins);
+            attended = List.copyOf(attended);
         }
     }
 }

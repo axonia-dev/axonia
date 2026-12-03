@@ -145,12 +145,13 @@ describe("AlivePanel", () => {
     ).toBeVisible();
   });
 
-  it("counts joins and loves with their trends", () => {
+  it("counts new members and loves with their trends", () => {
     // when
     render(<AlivePanel snapshot={snapshotFixture()} />);
 
     // then
-    expect(fact("joined")).toBe("2 up from 0 joined");
+    expect(fact("new members")).toBe("2 up from 0 new members");
+    expect(screen.queryByText("joined")).not.toBeInTheDocument();
     expect(fact("love given")).toBe("1 up from 0 love given");
   });
 
@@ -165,6 +166,34 @@ describe("AlivePanel", () => {
 
     // then
     expect(fact("loves given")).toBe("4 same as before loves given");
+  });
+
+  it("says one new member in the singular", () => {
+    // given
+    const healthy = snapshotFixture();
+    const snapshot = snapshotFixture({
+      membershipGrowth: { ...healthy.membershipGrowth, joins: 1 },
+    });
+
+    // when
+    render(<AlivePanel snapshot={snapshot} />);
+
+    // then
+    expect(fact("new member")).toBe("1 up from 0 new member");
+  });
+
+  it("counts seats filled at held sessions beside the intent, with its trend", () => {
+    // when
+    render(<AlivePanel snapshot={snapshotFixture()} />);
+
+    // then
+    expect(fact("attended")).toBe("18 up from 12 attended");
+    const captions = [...document.querySelectorAll("p")].map(
+      (caption) => caption.textContent,
+    );
+    expect(captions.indexOf("attended")).toBe(
+      captions.indexOf("said they would go") + 1,
+    );
   });
 
   it("reads interest as its own figure, worded as intent", () => {
