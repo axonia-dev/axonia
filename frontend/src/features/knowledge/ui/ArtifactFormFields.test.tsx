@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useArtifactTypes } from "@/features/knowledge/api/use-artifact-types";
 import { ArtifactFormFields } from "@/features/knowledge/ui/ArtifactFormFields";
+import { inQueryClient } from "@/test/query-client";
 
 vi.mock("@/features/knowledge/api/use-artifact-types", () => ({
   useArtifactTypes: vi.fn(),
@@ -13,6 +14,7 @@ const mockTypes = vi.mocked(useArtifactTypes);
 function renderFields() {
   render(
     <ArtifactFormFields
+      slug="backend-guild"
       title="June dojo"
       onTitleChange={vi.fn()}
       typeId={null}
@@ -24,7 +26,9 @@ function renderFields() {
       onDescriptionChange={vi.fn()}
       tags={[]}
       onTagsChange={vi.fn()}
+      onTagsBusyChange={vi.fn()}
     />,
+    inQueryClient(),
   );
 }
 

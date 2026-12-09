@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useTagFieldSubmit } from "@/components/ui/use-tag-field-submit";
 import { useEditArtifact } from "@/features/knowledge/api/use-artifacts";
 import type { Artifact } from "@/features/knowledge/domain/artifact";
 import { ArtifactFormFields } from "@/features/knowledge/ui/ArtifactFormFields";
@@ -30,9 +31,8 @@ export function EditArtifactForm({ artifact, slug, onDone }: Readonly<Props>) {
     busy || title.trim() === "" || typeId === null || !urlValid;
   const error = edit.error;
 
-  function handleSubmit(event: SyntheticEvent) {
-    event.preventDefault();
-    if (typeId === null || !urlValid) return;
+  function save() {
+    if (typeId === null) return;
     edit.mutate(
       {
         id: artifact.id,
@@ -48,9 +48,17 @@ export function EditArtifactForm({ artifact, slug, onDone }: Readonly<Props>) {
     );
   }
 
+  const tagField = useTagFieldSubmit({ submit: save, blocked: saveDisabled });
+
+  function handleSubmit(event: SyntheticEvent) {
+    event.preventDefault();
+    tagField.requestSubmit();
+  }
+
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <ArtifactFormFields
+        slug={slug}
         title={title}
         onTitleChange={setTitle}
         typeId={typeId}
@@ -62,6 +70,7 @@ export function EditArtifactForm({ artifact, slug, onDone }: Readonly<Props>) {
         onDescriptionChange={setDescription}
         tags={tags}
         onTagsChange={setTags}
+        onTagsBusyChange={tagField.onBusyChange}
       />
 
       <DialogFooter>
@@ -73,7 +82,11 @@ export function EditArtifactForm({ artifact, slug, onDone }: Readonly<Props>) {
         >
           Cancel
         </Button>
-        <Button type="submit" isDisabled={saveDisabled}>
+        <Button
+          type="submit"
+          isDisabled={saveDisabled}
+          isPending={tagField.isWaiting}
+        >
           Save
         </Button>
       </DialogFooter>

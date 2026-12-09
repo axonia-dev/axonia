@@ -36,6 +36,7 @@ function renderTail(
       onSubmit={vi.fn()}
       submitLabel="Add"
       submitDisabled={false}
+      submitWaiting={false}
       error={null}
       {...overrides}
     />,
@@ -62,6 +63,16 @@ describe("SlotFormTail", () => {
   it("disables the submit button when submitDisabled is true", () => {
     renderTail({ submitDisabled: true });
     expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+  });
+
+  it("shows the submit as pending and ignores presses while it waits", async () => {
+    const onSubmit = vi.fn();
+    renderTail({ submitWaiting: true, onSubmit });
+
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-button-spinner]")).toBeInTheDocument();
   });
 
   it("shows the mutation's error message", () => {

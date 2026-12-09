@@ -8,6 +8,7 @@ import type {
   Practitioner,
   SelfView,
   SourceType,
+  TagLookup,
   TagUsage,
   TopicMap,
 } from "@/features/expertise/domain/expertise";
@@ -28,6 +29,8 @@ export interface DismissInput {
 export interface ExpertiseGateway {
   search(slug: string, params: ExpertiseSearchParams): Promise<Practitioner[]>;
   areas(slug: string, search?: string): Promise<ExpertiseArea[]>;
+  /** Tags of the community that match the typed text, and whether the text is one of them. */
+  tagLookup(slug: string, q: string): Promise<TagLookup>;
   map(slug: string): Promise<TopicMap>;
   /** Every visible contribution the community can show on its map, capped and enriched. */
   mapContributions(slug: string): Promise<MapContributions>;

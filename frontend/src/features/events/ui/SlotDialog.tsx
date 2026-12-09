@@ -5,6 +5,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { TextInput } from "@/components/ui/TextInput";
+import { useTagFieldSubmit } from "@/components/ui/use-tag-field-submit";
 import {
   usePresentFromBacklog,
   useQueueTopic,
@@ -148,12 +149,6 @@ function AddSlotForm({
   const present = usePresentFromBacklog(slug, session.id, section.id);
   const queue = useQueueTopic(slug, session.id, section.id);
 
-  if (stillLoading(topics)) {
-    return (
-      <p className="text-muted-foreground text-sm">Loading the backlog…</p>
-    );
-  }
-
   const ranked = proposedTopics(topics.data);
   const options = ranked.map((t) => ({
     id: t.id,
@@ -203,6 +198,14 @@ function AddSlotForm({
       { onSuccess: onDone },
     );
   };
+  const submitDisabled = !canAdd(source, subject, selected, busy);
+  const tagField = useTagFieldSubmit({ submit, blocked: submitDisabled });
+
+  if (stillLoading(topics)) {
+    return (
+      <p className="text-muted-foreground text-sm">Loading the backlog…</p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -227,7 +230,12 @@ function AddSlotForm({
             value={description}
             onChange={setDescription}
           />
-          <SlotTagsField value={tags} onChange={setTags} />
+          <SlotTagsField
+            slug={slug}
+            value={tags}
+            onChange={setTags}
+            onBusyChange={tagField.onBusyChange}
+          />
         </>
       ) : (
         <>
@@ -272,9 +280,10 @@ function AddSlotForm({
         onMinutesChange={setMinutes}
         section={section}
         onCancel={onDone}
-        onSubmit={submit}
+        onSubmit={tagField.requestSubmit}
         submitLabel="Add"
-        submitDisabled={!canAdd(source, subject, selected, busy)}
+        submitDisabled={submitDisabled}
+        submitWaiting={tagField.isWaiting}
         error={error}
       />
     </div>

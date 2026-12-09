@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { TextInput } from "@/components/ui/TextInput";
+import { useTagFieldSubmit } from "@/components/ui/use-tag-field-submit";
 import { useEditSlot } from "@/features/events/api/use-slot-sign-up";
 import type { Section } from "@/features/events/domain/section";
 import type { Session } from "@/features/events/domain/session";
@@ -43,6 +44,7 @@ export function EditSlotForm({
   const busy = anyPending(edit);
   const error = firstError(edit);
   const fromBacklog = slot.topicId !== null;
+  const submitDisabled = busy || title.trim() === "";
 
   const save = () =>
     edit.mutate(
@@ -54,6 +56,7 @@ export function EditSlotForm({
       },
       { onSuccess: onDone },
     );
+  const tagField = useTagFieldSubmit({ submit: save, blocked: submitDisabled });
 
   return (
     <div className="flex flex-col gap-3">
@@ -63,16 +66,24 @@ export function EditSlotForm({
         value={description}
         onChange={setDescription}
       />
-      {!fromBacklog && <SlotTagsField value={tags} onChange={setTags} />}
+      {!fromBacklog && (
+        <SlotTagsField
+          slug={slug}
+          value={tags}
+          onChange={setTags}
+          onBusyChange={tagField.onBusyChange}
+        />
+      )}
       <SlotFormTail
         minutes={minutes}
         onMinutesChange={setMinutes}
         section={section}
         excludeMinutes={slot.durationMinutes}
         onCancel={onDone}
-        onSubmit={save}
+        onSubmit={tagField.requestSubmit}
         submitLabel="Save"
-        submitDisabled={busy || title.trim() === ""}
+        submitDisabled={submitDisabled}
+        submitWaiting={tagField.isWaiting}
         error={error}
       />
     </div>

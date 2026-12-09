@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +13,12 @@ import { ALL_COMMUNITIES } from "@/features/expertise/domain/area-filter";
 import type { DeclarableCommunity } from "@/features/expertise/domain/expertise";
 import { DeclaredLane } from "@/features/expertise/ui/DeclaredLane";
 import { ApiError } from "@/lib/api-client";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/auth/delegated-session", () => ({
   useIsDelegated: vi.fn(),
 }));
@@ -112,7 +117,7 @@ describe("DeclaredLane across all communities", () => {
     // then
     expect(useDeclareArea).toHaveBeenLastCalledWith("platform");
     expect(useExpertiseAreas).toHaveBeenLastCalledWith("platform");
-    expect(mutate.mock.calls[0]?.[0]).toBe("terraform");
+    await waitFor(() => expect(mutate.mock.calls[0]?.[0]).toBe("terraform"));
   });
 
   it("narrows the choice to the lens's community", async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,12 @@ import {
   TOPIC_DESCRIPTION_MAX_LENGTH,
 } from "@/features/events/domain/topic";
 import { EditTopicDialog } from "@/features/events/ui/EditTopicDialog";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/features/events/api/use-topics", () => ({
   useProposeTopic: vi.fn(),
   useEditTopic: vi.fn(),

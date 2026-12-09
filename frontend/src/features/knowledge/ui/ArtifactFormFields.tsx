@@ -1,8 +1,8 @@
 import { LoadFailed } from "@/components/patterns/LoadFailed";
 import { Select } from "@/components/ui/Select";
-import { TagInput } from "@/components/ui/TagInput";
 import { TextArea } from "@/components/ui/TextArea";
 import { TextInput } from "@/components/ui/TextInput";
+import { CommunityTagInput } from "@/features/expertise/ui/CommunityTagInput";
 import { useArtifactTypes } from "@/features/knowledge/api/use-artifact-types";
 import { TypeIcon } from "@/features/knowledge/ui/type-visual";
 import { failedToLoad, stillLoading } from "@/lib/failed-to-load";
@@ -26,6 +26,7 @@ function typeOptionsOf(types: ReturnType<typeof useArtifactTypes>) {
 }
 
 interface ArtifactFormFieldsProps {
+  slug: string;
   title: string;
   onTitleChange: (v: string) => void;
   typeId: number | null;
@@ -37,9 +38,11 @@ interface ArtifactFormFieldsProps {
   onDescriptionChange: (v: string) => void;
   tags: string[];
   onTagsChange: (v: string[]) => void;
+  onTagsBusyChange: (busy: boolean, leftOut: boolean) => void;
 }
 
 export function ArtifactFormFields({
+  slug,
   title,
   onTitleChange,
   typeId,
@@ -51,6 +54,7 @@ export function ArtifactFormFields({
   onDescriptionChange,
   tags,
   onTagsChange,
+  onTagsBusyChange,
 }: Readonly<ArtifactFormFieldsProps>) {
   const types = useArtifactTypes();
   const typesFailed = failedToLoad(types);
@@ -100,10 +104,12 @@ export function ArtifactFormFields({
         onChange={onDescriptionChange}
       />
 
-      <TagInput
+      <CommunityTagInput
+        slug={slug}
         label="Tags"
         value={tags}
         onChange={onTagsChange}
+        onBusyChange={onTagsBusyChange}
         placeholder="e.g. typescript"
       />
     </>

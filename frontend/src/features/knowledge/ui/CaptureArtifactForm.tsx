@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FormError } from "@/components/patterns/FormError";
 import { Button } from "@/components/ui/Button";
 import { DialogFooter } from "@/components/ui/DialogFooter";
+import { useTagFieldSubmit } from "@/components/ui/use-tag-field-submit";
 import { useManagementAccess } from "@/features/community/api/use-management-access";
 import { useCaptureArtifact } from "@/features/knowledge/api/use-artifacts";
 import type { Artifact } from "@/features/knowledge/domain/artifact";
@@ -88,18 +89,12 @@ export function CaptureArtifactForm({
   const capture = useCaptureArtifact(slug);
 
   const urlValid = URL_PATTERN.test(url.trim());
+  const undecided = credit.mustChoose || access.isLoading;
   const disabled =
-    title.trim() === "" ||
-    typeId === null ||
-    !urlValid ||
-    credit.mustChoose ||
-    access.isLoading;
+    title.trim() === "" || typeId === null || !urlValid || undecided;
 
-  function handleSubmit(event: SyntheticEvent) {
-    event.preventDefault();
-    if (typeId === null || !urlValid || credit.mustChoose || access.isLoading) {
-      return;
-    }
+  function save() {
+    if (typeId === null) return;
     const input: CaptureArtifactInput = {
       title: title.trim(),
       typeId,
@@ -112,10 +107,18 @@ export function CaptureArtifactForm({
     capture.mutate(input, { onSuccess: onCaptured });
   }
 
+  const tagField = useTagFieldSubmit({ submit: save, blocked: disabled });
+
+  function handleSubmit(event: SyntheticEvent) {
+    event.preventDefault();
+    tagField.requestSubmit();
+  }
+
   return (
     <form onSubmit={handleSubmit} className="flex max-w-md flex-col gap-4">
       <BackButton onBack={onBack} />
       <ArtifactFormFields
+        slug={slug}
         title={title}
         onTitleChange={setTitle}
         typeId={typeId}
@@ -127,6 +130,7 @@ export function CaptureArtifactForm({
         onDescriptionChange={setDescription}
         tags={tags}
         onTagsChange={setTags}
+        onTagsBusyChange={tagField.onBusyChange}
       />
       <ContributorField
         slug={slug}
@@ -134,7 +138,11 @@ export function CaptureArtifactForm({
         credit={credit}
       />
       <DialogFooter>
-        <Button type="submit" isDisabled={disabled}>
+        <Button
+          type="submit"
+          isDisabled={disabled}
+          isPending={tagField.isWaiting}
+        >
           {submitLabel}
         </Button>
       </DialogFooter>

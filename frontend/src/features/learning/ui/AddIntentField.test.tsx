@@ -1,13 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { httpExpertiseGateway } from "@/features/expertise/adapters/http-expertise-gateway";
 import { useExpertiseAreas } from "@/features/expertise/api/use-expertise-areas";
 import { useAddIntent } from "@/features/learning/api/use-learning";
 import type { WantedArea } from "@/features/learning/domain/learning";
 import { AddIntentField } from "@/features/learning/ui/AddIntentField";
 import { ApiError } from "@/lib/api-client";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/features/expertise/api/use-expertise-areas", () => ({
   useExpertiseAreas: vi.fn(),
 }));
@@ -71,7 +77,7 @@ describe("AddIntentField", () => {
 
     // then
     expect(mockUseAddIntent).toHaveBeenCalledWith("platform");
-    expect(mutate.mock.calls[0]?.[0]).toBe("Rust");
+    await waitFor(() => expect(mutate.mock.calls[0]?.[0]).toBe("Rust"));
   });
 
   it("clears the field once the area is stored", async () => {
@@ -87,7 +93,7 @@ describe("AddIntentField", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     // then
-    expect(screen.getByRole("combobox")).toHaveValue("");
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue(""));
   });
 
   it("suggests the community's areas with who holds them, then areas only wanted with who wants them", async () => {
@@ -173,5 +179,24 @@ describe("AddIntentField", () => {
 
     // then
     expect(reset).not.toHaveBeenCalled();
+  });
+  it("asks before adding an area the community does not have", async () => {
+    // given
+    vi.mocked(httpExpertiseGateway.tagLookup).mockResolvedValueOnce({
+      matches: [],
+      exists: false,
+    });
+    renderField();
+    await user.type(screen.getByRole("combobox"), "kafak{Enter}");
+
+    // when
+    await user.click(await screen.findByRole("button", { name: "Add kafak" }));
+
+    // then
+    await waitFor(() => expect(mutate.mock.calls[0]?.[0]).toBe("kafak"));
+    expect(httpExpertiseGateway.tagLookup).toHaveBeenCalledWith(
+      "platform",
+      "kafak",
+    );
   });
 });

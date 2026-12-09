@@ -20,6 +20,8 @@ interface Props {
   onSubmit: () => void;
   submitLabel: string;
   submitDisabled: boolean;
+  /** The submit waits for something else to settle first, such as the topics field. */
+  submitWaiting: boolean;
   error: unknown;
 }
 
@@ -38,6 +40,7 @@ export function SlotFormTail({
   onSubmit,
   submitLabel,
   submitDisabled,
+  submitWaiting,
   error,
 }: Readonly<Props>) {
   const { remaining, maxMinutes } = sliderBounds(section, excludeMinutes);
@@ -58,7 +61,12 @@ export function SlotFormTail({
         <Button variant="ghost" size="sm" onPress={onCancel}>
           Cancel
         </Button>
-        <Button size="sm" isDisabled={submitDisabled} onPress={onSubmit}>
+        <Button
+          size="sm"
+          isDisabled={submitDisabled}
+          isPending={submitWaiting}
+          onPress={onSubmit}
+        >
           {submitLabel}
         </Button>
       </DialogFooter>

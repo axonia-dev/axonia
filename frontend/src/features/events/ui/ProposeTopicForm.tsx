@@ -4,9 +4,9 @@ import { FormError } from "@/components/patterns/FormError";
 import { Button } from "@/components/ui/Button";
 import { DialogFooter } from "@/components/ui/DialogFooter";
 import { Select } from "@/components/ui/Select";
-import { TagInput } from "@/components/ui/TagInput";
 import { TextArea } from "@/components/ui/TextArea";
 import { TextInput } from "@/components/ui/TextInput";
+import { useTagFieldSubmit } from "@/components/ui/use-tag-field-submit";
 import {
   useEditTopic,
   useProposeTopic,
@@ -16,6 +16,7 @@ import {
   type TopicKind,
 } from "@/features/events/domain/topic";
 import type { TopicEditInput } from "@/features/events/domain/topic-gateway";
+import { CommunityTagInput } from "@/features/expertise/ui/CommunityTagInput";
 
 interface Props {
   slug: string;
@@ -59,6 +60,7 @@ function useTopicFields(initial: InitialFields) {
 type TopicFields = ReturnType<typeof useTopicFields>;
 
 interface TopicFormProps {
+  slug: string;
   fields: TopicFields;
   kindField?: ReactNode;
   isPending: boolean;
@@ -68,6 +70,7 @@ interface TopicFormProps {
 }
 
 function TopicForm({
+  slug,
   fields,
   kindField,
   isPending,
@@ -76,10 +79,18 @@ function TopicForm({
   onSubmit,
 }: Readonly<TopicFormProps>) {
   const { input } = fields;
+  const submitDisabled =
+    input.title.trim() === "" ||
+    input.description.length > TOPIC_DESCRIPTION_MAX_LENGTH ||
+    isPending;
+  const tagField = useTagFieldSubmit({
+    submit: onSubmit,
+    blocked: submitDisabled,
+  });
 
   function handleSubmit(event: SyntheticEvent) {
     event.preventDefault();
-    onSubmit();
+    tagField.requestSubmit();
   }
 
   return (
@@ -99,21 +110,20 @@ function TopicForm({
         description={`Plain text, up to ${String(TOPIC_DESCRIPTION_MAX_LENGTH)} characters.`}
         rows={3}
       />
-      <TagInput
+      <CommunityTagInput
+        slug={slug}
         label="Tags"
         value={input.tags}
         onChange={fields.setTags}
+        onBusyChange={tagField.onBusyChange}
         placeholder="e.g. typescript"
       />
       <FormError error={isError} />
       <DialogFooter>
         <Button
           type="submit"
-          isDisabled={
-            input.title.trim() === "" ||
-            input.description.length > TOPIC_DESCRIPTION_MAX_LENGTH ||
-            isPending
-          }
+          isDisabled={submitDisabled}
+          isPending={tagField.isWaiting}
         >
           {submitLabel}
         </Button>
@@ -132,6 +142,7 @@ function NewTopicForm({
 
   return (
     <TopicForm
+      slug={slug}
       fields={fields}
       kindField={
         <Select label="Kind" value={kind} options={KINDS} onChange={setKind} />
@@ -171,6 +182,7 @@ function EditTopicForm({
 
   return (
     <TopicForm
+      slug={slug}
       fields={fields}
       isPending={edit.isPending}
       isError={edit.isError}

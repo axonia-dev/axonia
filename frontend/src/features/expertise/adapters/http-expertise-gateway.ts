@@ -9,6 +9,7 @@ import {
   openAreaSchema,
   practitionerSchema,
   selfViewSchema,
+  tagLookupSchema,
   tagUsageSchema,
   topicMapSchema,
 } from "@/features/expertise/domain/expertise";
@@ -64,6 +65,13 @@ export const httpExpertiseGateway: ExpertiseGateway = {
       `/axonia/communities/${slug}/expertise/areas${qs}`,
     );
     return expertiseAreaListSchema.parse(data);
+  },
+
+  async tagLookup(slug: string, q: string) {
+    const data = await apiFetch<unknown>(
+      `/axonia/communities/${slug}/tags${query({ q })}`,
+    );
+    return tagLookupSchema.parse(data);
   },
 
   async map(slug: string) {

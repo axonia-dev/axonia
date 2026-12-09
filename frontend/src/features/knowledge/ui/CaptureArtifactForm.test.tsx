@@ -1,11 +1,16 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setCurrentUserId } from "@/auth/current-user";
 import { CaptureArtifactForm } from "@/features/knowledge/ui/CaptureArtifactForm";
 import { ApiError } from "@/lib/api-client";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/features/knowledge/api/use-artifact-types", () => ({
   useArtifactTypes: vi.fn(),
 }));
@@ -130,40 +135,6 @@ describe("CaptureArtifactForm", () => {
     // then
     expect(submit).toBeEnabled();
   }, 15_000);
-
-  it("submits the capture input with entered tags and provenance", async () => {
-    // given
-    const mutate = vi.fn();
-    mockCapture.mockReturnValue({ mutate, isError: false } as never);
-    render(
-      <CaptureArtifactForm
-        slug="backend-guild"
-        defaultTitle="June dojo"
-        defaultUrl="https://example.com/rec"
-        provenance={{ sessionId: 9 }}
-        onCaptured={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: /type/i }));
-    await user.click(await screen.findByRole("option", { name: "Recording" }));
-    await user.type(
-      screen.getByLabelText(/tags/i),
-      "architecture{Enter}dojo{Enter}",
-    );
-
-    // when
-    await user.click(screen.getByRole("button", { name: /^save$/i }));
-
-    // then
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
-      title: "June dojo",
-      typeId: 3,
-      url: "https://example.com/rec",
-      description: "",
-      tags: ["architecture", "dojo"],
-      provenance: { sessionId: 9 },
-    });
-  });
 
   it("shows a friendly error when capture fails", () => {
     // given

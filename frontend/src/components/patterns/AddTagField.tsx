@@ -2,6 +2,7 @@ import { type KeyboardEvent, type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ComboBox, type ComboBoxOption } from "@/components/ui/ComboBox";
+import { isEnterOnTypedText } from "@/components/ui/combobox-enter";
 
 interface Props {
   label: string;
@@ -12,26 +13,10 @@ interface Props {
   /** Called with the typed text or a picked option's id; `done` clears the text once the tag is stored. */
   onAdd: (tag: string, done: () => void) => void;
   onTextChange?: () => void;
+  /** Asked before typed text is added, never before a picked option; false keeps the text. */
+  confirmAdd?: (tag: string) => Promise<boolean>;
   /** Leads the row, e.g. the community to add in. */
   picker?: ReactNode;
-}
-
-function confirmsComposition(event: KeyboardEvent): boolean {
-  return (
-    event.nativeEvent.isComposing ||
-    // eslint-disable-next-line sonarjs/deprecation -- Safari confirms a composition with isComposing false, flagged only by keyCode 229
-    event.nativeEvent.keyCode === 229
-  );
-}
-
-/** Enter on the field itself, not on a suggestion the arrow keys moved to, nor one confirming an IME composition. */
-function isEnterOnTypedText(event: KeyboardEvent): boolean {
-  return (
-    event.key === "Enter" &&
-    !confirmsComposition(event) &&
-    event.target instanceof HTMLInputElement &&
-    !event.target.hasAttribute("aria-activedescendant")
-  );
 }
 
 /** A free-text tag field with suggestions: owns only the text, and leaves storing the tag to its owner. */
@@ -43,13 +28,33 @@ export function AddTagField({
   errorMessage,
   onAdd,
   onTextChange,
+  confirmAdd,
   picker,
 }: Readonly<Props>) {
   const [text, setText] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const busy = isPending || confirming;
 
   function add(tag: string) {
-    if (isPending || tag.trim() === "") return;
+    if (busy || tag.trim() === "") return;
     onAdd(tag, () => setText(""));
+  }
+
+  function addTyped(tag: string) {
+    if (confirmAdd === undefined || busy || tag.trim() === "") {
+      add(tag);
+      return;
+    }
+    setConfirming(true);
+    void confirmAdd(tag)
+      // A gate that fails must never strand the tag: it is added as if confirmed.
+      .catch(() => true)
+      .then((confirmed) => {
+        setConfirming(false);
+        // Text typed while the tag was being asked about is not the tag, so it stays.
+        if (confirmed)
+          onAdd(tag, () => setText((now) => (now === tag ? "" : now)));
+      });
   }
 
   function changeText(next: string) {
@@ -60,7 +65,7 @@ export function AddTagField({
   // The combobox swallows Enter while suggestions are open and only closes the list, so the
   // typed text is added here, before it gets there.
   function addOnEnter(event: KeyboardEvent) {
-    if (isEnterOnTypedText(event)) add(text);
+    if (isEnterOnTypedText(event)) addTyped(text);
   }
 
   const field = (
@@ -79,8 +84,8 @@ export function AddTagField({
       </div>
       <Button
         variant="secondary"
-        isPending={isPending}
-        onPress={() => add(text)}
+        isPending={busy}
+        onPress={() => addTyped(text)}
       >
         Add
       </Button>

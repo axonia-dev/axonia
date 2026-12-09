@@ -1,11 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDeclareArea } from "@/features/expertise/api/use-declarations";
 import { useExpertiseAreas } from "@/features/expertise/api/use-expertise-areas";
 import { AddDeclarationField } from "@/features/expertise/ui/AddDeclarationField";
 import { ApiError } from "@/lib/api-client";
+import { inQueryClient } from "@/test/query-client";
 
 vi.mock("@/features/expertise/api/use-declarations", () => ({
   useDeclareArea: vi.fn(),
@@ -13,6 +15,13 @@ vi.mock("@/features/expertise/api/use-declarations", () => ({
 vi.mock("@/features/expertise/api/use-expertise-areas", () => ({
   useExpertiseAreas: vi.fn(),
 }));
+vi.mock("@/features/expertise/adapters/http-expertise-gateway", () => ({
+  httpExpertiseGateway: { tagLookup: vi.fn() },
+}));
+
+import { httpExpertiseGateway } from "@/features/expertise/adapters/http-expertise-gateway";
+
+const render = (ui: ReactElement) => rtlRender(ui, inQueryClient());
 
 const mockUseDeclareArea = vi.mocked(useDeclareArea);
 const mockUseExpertiseAreas = vi.mocked(useExpertiseAreas);
@@ -42,6 +51,10 @@ beforeEach(() => {
   mutate = vi.fn();
   reset = vi.fn();
   declaring({ isError: false, error: null });
+  vi.mocked(httpExpertiseGateway.tagLookup).mockResolvedValue({
+    matches: [],
+    exists: true,
+  });
   mockUseExpertiseAreas.mockReturnValue({
     data: [
       { canonicalTag: "kafka", variants: [], peopleCount: 4 },
@@ -61,7 +74,7 @@ describe("AddDeclarationField", () => {
 
     // then
     expect(mockUseDeclareArea).toHaveBeenCalledWith("platform");
-    expect(mutate.mock.calls[0]?.[0]).toBe("Rust");
+    await waitFor(() => expect(mutate.mock.calls[0]?.[0]).toBe("Rust"));
   });
 
   it("clears the field once the declaration is stored", async () => {
@@ -77,7 +90,7 @@ describe("AddDeclarationField", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     // then
-    expect(screen.getByRole("combobox")).toHaveValue("");
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue(""));
   });
 
   it("suggests the community's existing areas with how many people hold them", async () => {
@@ -159,5 +172,39 @@ describe("AddDeclarationField", () => {
 
     // then
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("asks before declaring an area the community does not have", async () => {
+    // given
+    vi.mocked(httpExpertiseGateway.tagLookup).mockResolvedValue({
+      matches: [],
+      exists: false,
+    });
+    render(<AddDeclarationField slug="platform" />);
+
+    // when
+    await user.type(screen.getByRole("combobox"), "kafak{Enter}");
+
+    // then
+    expect(
+      await screen.findByRole("alertdialog", { name: "Add a new tag?" }),
+    ).toBeInTheDocument();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("declares the new area once it is added", async () => {
+    // given
+    vi.mocked(httpExpertiseGateway.tagLookup).mockResolvedValue({
+      matches: [],
+      exists: false,
+    });
+    render(<AddDeclarationField slug="platform" />);
+    await user.type(screen.getByRole("combobox"), "kafak{Enter}");
+
+    // when
+    await user.click(await screen.findByRole("button", { name: "Add kafak" }));
+
+    // then
+    await waitFor(() => expect(mutate.mock.calls[0]?.[0]).toBe("kafak"));
   });
 });

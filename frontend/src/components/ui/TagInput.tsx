@@ -1,11 +1,19 @@
-import { Lock, Plus } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Input, Label, TextField } from "react-aria-components";
 
-import { Button } from "@/components/ui/Button";
+import { isEnterOnTypedText } from "@/components/ui/combobox-enter";
+import {
+  addTag,
+  joinCandidates,
+  sameTag,
+  splitCandidates,
+  useConfirmedCommit,
+} from "@/components/ui/tag-input-commit";
+import { TagInputChips } from "@/components/ui/TagInputChips";
+import { TagInputSuggestions } from "@/components/ui/TagInputSuggestions";
 import { cn } from "@/lib/cn";
 
-interface TagInputProps {
+export interface TagInputProps {
   label: string;
   value: string[];
   onChange: (tags: string[]) => void;
@@ -22,6 +30,17 @@ interface TagInputProps {
   suggestedTags?: readonly string[];
   /** Characters that commit the typed text and split a pasted list. Defaults to a comma. */
   separators?: readonly string[];
+  /** Rows for a list under the field; any the value or a locked tag already names is left out. */
+  suggestions?: readonly string[];
+  /** Every change of the typed text, and an empty text once a commit takes it. */
+  onQueryChange?: (text: string) => void;
+  /** Asked about each typed candidate not already a chip, in order; false stops and gives it back. */
+  confirmAdd?: (candidate: string) => Promise<boolean>;
+  /**
+   * True from the first confirmation a commit asks for until that commit settles; on settling,
+   * `leftOut` tells whether a candidate stayed out (refused and given back, or failed).
+   */
+  onBusyChange?: (busy: boolean, leftOut: boolean) => void;
 }
 
 /**
@@ -32,29 +51,9 @@ interface TagInputProps {
 const inputClass =
   "block w-full bg-transparent px-1.5 py-0.5 text-sm text-foreground outline-none placeholder:text-muted-foreground";
 
-const chipClass =
-  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium";
-
 const DEFAULT_SEPARATORS: readonly string[] = [","];
 
-function sameTag(a: string, b: string): boolean {
-  return a.toLowerCase() === b.toLowerCase();
-}
-
-function addTag(tags: string[], tag: string): string[] {
-  if (tags.some((t) => sameTag(t, tag))) return tags;
-  return [...tags, tag];
-}
-
-function splitCandidates(raw: string, separators: readonly string[]): string[] {
-  return separators
-    .reduce<string[]>(
-      (parts, separator) => parts.flatMap((part) => part.split(separator)),
-      [raw],
-    )
-    .map((candidate) => candidate.trim())
-    .filter(Boolean);
-}
+const NONE: readonly string[] = [];
 
 export function TagInput({
   label,
@@ -64,18 +63,49 @@ export function TagInput({
   description,
   validate,
   onErrorChange,
-  lockedTags = [],
-  suggestedTags = [],
+  lockedTags = NONE,
+  suggestedTags = NONE,
   separators = DEFAULT_SEPARATORS,
+  suggestions,
+  onQueryChange,
+  confirmAdd,
+  onBusyChange,
 }: Readonly<TagInputProps>) {
   const [inputValue, setInputValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [committing, setCommitting] = useState(false);
+  const [givenBack, setGivenBack] = useState(0);
   const errorId = useId();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Runs once the give-back has rendered, so a closing dialog no longer holds focus.
+  useEffect(() => {
+    if (givenBack > 0) inputRef.current?.focus();
+  }, [givenBack]);
 
   const known = [...lockedTags, ...value];
-  const missing = suggestedTags.filter(
-    (tag) => !known.some((t) => sameTag(t, tag)),
-  );
+  const isKnown = (tag: string) => known.some((t) => sameTag(t, tag));
+  const missing = suggestedTags.filter((tag) => !isKnown(tag));
+
+  function changeText(next: string) {
+    setInputValue(next);
+    onQueryChange?.(next);
+  }
+
+  const commitConfirmed = useConfirmedCommit({
+    value,
+    onChange,
+    onBusyChange: (busy, leftOut) => {
+      setCommitting(busy);
+      onBusyChange?.(busy, leftOut);
+    },
+    // The hook calls the latest render's giveBack, so inputValue is the text typed meanwhile.
+    giveBack: (refused) => {
+      changeText(joinCandidates([...refused, inputValue], separators));
+      setGivenBack((count) => count + 1);
+    },
+  });
 
   function updateError(next: string | null) {
     setError(next);
@@ -102,24 +132,34 @@ export function TagInput({
       updateError(rejection);
       return;
     }
+    changeText("");
+    if (confirmAdd !== undefined) {
+      commitConfirmed(confirmAdd, candidates);
+      return;
+    }
     const next = candidates.reduce(addTag, value);
     if (next !== value) onChange(next);
-    setInputValue("");
   }
 
   function handleInputChange(next: string) {
-    setInputValue(next);
+    changeText(next);
     updateError(null);
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" || separators.includes(e.key)) {
+  function handleKeyDown(e: React.KeyboardEvent<HTMLElement>) {
+    if (isEnterOnTypedText(e) || separators.includes(e.key)) {
       e.preventDefault();
       commitCurrentInput(inputValue);
-    } else if (e.key === "Backspace" && inputValue === "" && value.length > 0) {
-      updateError(null);
-      onChange(value.slice(0, -1));
+    } else if (e.key === "Backspace" && inputValue === "") {
+      removeLastTag();
     }
+  }
+
+  function removeLastTag() {
+    // While a commit is pending the empty text is not the end of the value, so nothing goes.
+    if (committing || value.length === 0) return;
+    updateError(null);
+    onChange(value.slice(0, -1));
   }
 
   function handleBlur() {
@@ -138,89 +178,91 @@ export function TagInput({
     onChange(addTag(value, tag));
   }
 
+  function pickRow(tag: string) {
+    addSuggestion(tag);
+    changeText("");
+  }
+
+  // The lane is wide enough for its own placeholder, so a hint is never clipped. Without one there
+  // is nothing to protect, and a wide lane only pushes itself onto a second row below chips that
+  // would otherwise have left it room.
+  const laneClass = cn(
+    "flex-1",
+    placeholder === undefined ? "min-w-24" : "min-w-48",
+  );
+  const describedBy = error === null ? undefined : errorId;
+  const placeholderProps = placeholder === undefined ? {} : { placeholder };
+
   return (
     <div className="flex flex-col gap-1">
       <span className="text-foreground text-sm font-medium">{label}</span>
-      <div className="border-border bg-surface focus-within:ring-focus-ring flex flex-wrap gap-1.5 rounded-md border p-1.5 focus-within:ring-2">
-        {lockedTags.map((tag) => (
-          <span
-            key={tag}
-            className={cn(
-              chipClass,
-              "bg-surface-sunken text-muted-foreground border-border",
-            )}
+      <div
+        ref={boxRef}
+        aria-busy={committing || undefined}
+        className="border-border bg-surface focus-within:ring-focus-ring flex flex-wrap gap-1.5 rounded-md border p-1.5 focus-within:ring-2"
+      >
+        <TagInputChips
+          lockedTags={lockedTags}
+          value={value}
+          missing={missing}
+          onRemove={removeTag}
+          onAdd={addSuggestion}
+        />
+        {suggestions === undefined ? (
+          <TextField
+            value={inputValue}
+            onChange={handleInputChange}
+            isInvalid={error !== null}
+            className={laneClass}
           >
-            <Lock size={11} aria-hidden />
-            {tag}
-          </span>
-        ))}
-        {value.map((tag) => (
-          <span
-            key={tag}
-            className={cn(
-              chipClass,
-              "bg-surface-sunken text-foreground border-border",
-            )}
-          >
-            {tag}
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Remove tag ${tag}`}
-              onPress={() => removeTag(tag)}
-              className="text-muted-foreground hover:text-foreground ml-0.5 h-4 w-4 rounded-full p-0"
-            >
-              ×
-            </Button>
-          </span>
-        ))}
-        {missing.map((tag) => (
-          <Button
-            key={tag}
-            variant="ghost"
-            size="sm"
-            aria-label={`Add ${tag}`}
-            onPress={() => addSuggestion(tag)}
-            className={cn(
-              chipClass,
-              "border-border text-muted-foreground hover:border-border-strong hover:text-foreground border-dashed bg-transparent",
-            )}
-          >
-            <Plus size={11} aria-hidden />
-            {tag}
-          </Button>
-        ))}
-        <TextField
-          value={inputValue}
-          onChange={handleInputChange}
-          isInvalid={error !== null}
-          // The lane is wide enough for its own placeholder, so a hint is never clipped. Without
-          // one there is nothing to protect, and a wide lane only pushes itself onto a second row
-          // below chips that would otherwise have left it room.
-          className={cn(
-            "flex-1",
-            placeholder === undefined ? "min-w-24" : "min-w-48",
-          )}
-        >
-          <Label className="sr-only">{label}</Label>
-          <Input
+            <Label className="sr-only">{label}</Label>
+            <Input
+              ref={inputRef}
+              onKeyDown={handleKeyDown}
+              onBlur={handleBlur}
+              aria-describedby={describedBy}
+              {...placeholderProps}
+              className={inputClass}
+            />
+          </TextField>
+        ) : (
+          <TagInputSuggestions
+            label={label}
+            text={inputValue}
+            rows={suggestions.filter((row) => !isKnown(row))}
+            onTextChange={handleInputChange}
+            onPick={pickRow}
             onKeyDown={handleKeyDown}
             onBlur={handleBlur}
-            aria-describedby={error !== null ? errorId : undefined}
-            {...(placeholder !== undefined ? { placeholder } : {})}
-            className={inputClass}
+            boxRef={boxRef}
+            inputRef={inputRef}
+            inputClassName={inputClass}
+            className={laneClass}
+            placeholder={placeholder}
+            describedBy={describedBy}
+            isInvalid={error !== null}
           />
-        </TextField>
+        )}
       </div>
-      {error !== null ? (
-        <p id={errorId} role="alert" className="text-danger text-xs">
-          {error}
-        </p>
-      ) : (
-        <p className="text-muted-foreground text-xs">
-          {description ?? "Press Enter or comma to add a tag"}
-        </p>
-      )}
+      <FieldHint error={error} errorId={errorId} description={description} />
     </div>
+  );
+}
+
+function FieldHint({
+  error,
+  errorId,
+  description = "Press Enter or comma to add a tag",
+}: Readonly<{
+  error: string | null;
+  errorId: string;
+  description: string | undefined;
+}>) {
+  return error === null ? (
+    <p className="text-muted-foreground text-xs">{description}</p>
+  ) : (
+    <p id={errorId} role="alert" className="text-danger text-xs">
+      {error}
+    </p>
   );
 }

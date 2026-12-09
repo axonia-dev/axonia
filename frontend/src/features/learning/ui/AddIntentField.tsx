@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AddTagField } from "@/components/patterns/AddTagField";
 import type { ComboBoxOption } from "@/components/ui/ComboBox";
 import { useExpertiseAreas } from "@/features/expertise/api/use-expertise-areas";
+import { useNewTagConfirmation } from "@/features/expertise/api/use-new-tag-confirmation";
 import type { ExpertiseArea } from "@/features/expertise/domain/expertise";
 import { useAddIntent } from "@/features/learning/api/use-learning";
 import type { WantedArea } from "@/features/learning/domain/learning";
@@ -45,25 +46,30 @@ export function AddIntentField({ slug, held, wanted }: Readonly<Props>) {
   const [sentSlug, setSentSlug] = useState<string | null>(null);
   const add = useAddIntent(slug);
   const areas = useExpertiseAreas(slug);
+  const { confirmAdd, dialog } = useNewTagConfirmation(slug);
 
   return (
-    <AddTagField
-      label="Add an area to learn"
-      placeholder="Add an area, e.g. kubernetes"
-      options={suggestions(areas.data ?? [], wanted, held)}
-      isPending={add.isPending}
-      errorMessage={
-        add.isError && sentSlug === slug
-          ? learningErrorMessage(add.error)
-          : undefined
-      }
-      onTextChange={() => {
-        if (add.isError) add.reset();
-      }}
-      onAdd={(tag, done) => {
-        setSentSlug(slug);
-        add.mutate(tag, { onSuccess: done });
-      }}
-    />
+    <>
+      <AddTagField
+        label="Add an area to learn"
+        placeholder="Add an area, e.g. kubernetes"
+        options={suggestions(areas.data ?? [], wanted, held)}
+        isPending={add.isPending}
+        errorMessage={
+          add.isError && sentSlug === slug
+            ? learningErrorMessage(add.error)
+            : undefined
+        }
+        onTextChange={() => {
+          if (add.isError) add.reset();
+        }}
+        onAdd={(tag, done) => {
+          setSentSlug(slug);
+          add.mutate(tag, { onSuccess: done });
+        }}
+        confirmAdd={confirmAdd}
+      />
+      {dialog}
+    </>
   );
 }

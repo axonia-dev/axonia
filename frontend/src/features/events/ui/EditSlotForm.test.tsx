@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,12 @@ import type { Section } from "@/features/events/domain/section";
 import type { Session } from "@/features/events/domain/session";
 import type { Slot } from "@/features/events/domain/slot";
 import { EditSlotForm } from "@/features/events/ui/EditSlotForm";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/features/events/api/use-slot-sign-up", () => ({
   useEditSlot: vi.fn(),
 }));

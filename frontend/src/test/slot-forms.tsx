@@ -90,6 +90,9 @@ export function slotWith(overrides: Partial<Slot>): Slot {
 }
 
 function respond(url: string): Response {
+  if (url.includes("/tags?q=")) {
+    return jsonResponse({ matches: [], exists: true });
+  }
   if (url.includes("/slots/recorded")) {
     return jsonResponse(
       {
@@ -159,7 +162,7 @@ export function Wrapped({ children }: Readonly<{ children: ReactNode }>) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-/** Types each topic into the slot forms' "Topics" field, committing it with Enter. */
+/** Types each topic into the slot forms' "Topics" field, committing each with Enter and waiting for its chip. */
 export async function typeTopics(
   user: ReturnType<typeof userEvent.setup>,
   ...tags: string[]
@@ -167,5 +170,6 @@ export async function typeTopics(
   const field = screen.getByLabelText("Topics");
   for (const tag of tags) {
     await user.type(field, `${tag}{Enter}`);
+    await screen.findByRole("button", { name: `Remove tag ${tag}` });
   }
 }

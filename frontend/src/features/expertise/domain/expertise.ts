@@ -59,6 +59,12 @@ export const expertiseAreaSchema = z.object({
   peopleCount: z.number(),
 });
 
+export const tagLookupSchema = z.object({
+  matches: z.array(z.string()),
+  exists: z.boolean(),
+});
+export type TagLookup = z.infer<typeof tagLookupSchema>;
+
 const topicNodeSchema = z.object({
   canonicalTag: z.string(),
   practitionerCount: z.number(),

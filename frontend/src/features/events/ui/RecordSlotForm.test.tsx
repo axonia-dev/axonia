@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,12 @@ import type { Session } from "@/features/events/domain/session";
 import { RecordSlotForm } from "@/features/events/ui/RecordSlotForm";
 import { useUsers } from "@/features/identity/api/use-users";
 import { stubMemberSelectField } from "@/test/member-select-fixtures";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/features/events/api/use-slot-presenters", () => ({
   useRecordSlot: vi.fn(),
 }));

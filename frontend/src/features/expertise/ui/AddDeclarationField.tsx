@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { AddTagField } from "@/components/patterns/AddTagField";
 import { useDeclareArea } from "@/features/expertise/api/use-declarations";
 import { useExpertiseAreas } from "@/features/expertise/api/use-expertise-areas";
+import { useNewTagConfirmation } from "@/features/expertise/api/use-new-tag-confirmation";
 import { declarationErrorMessage } from "@/features/expertise/declaration-errors";
 import { plural } from "@/lib/plural";
 
@@ -18,6 +19,7 @@ export function AddDeclarationField({ slug, picker }: Readonly<Props>) {
   const [sentSlug, setSentSlug] = useState<string | null>(null);
   const declare = useDeclareArea(slug);
   const areas = useExpertiseAreas(slug);
+  const { confirmAdd, dialog } = useNewTagConfirmation(slug);
 
   const options = (areas.data ?? []).map((area) => ({
     id: area.canonicalTag,
@@ -26,24 +28,28 @@ export function AddDeclarationField({ slug, picker }: Readonly<Props>) {
   }));
 
   return (
-    <AddTagField
-      label="Add an area"
-      placeholder="Add an area, e.g. terraform"
-      options={options}
-      isPending={declare.isPending}
-      errorMessage={
-        declare.isError && sentSlug === slug
-          ? declarationErrorMessage(declare.error)
-          : undefined
-      }
-      onTextChange={() => {
-        if (declare.isError) declare.reset();
-      }}
-      onAdd={(tag, done) => {
-        setSentSlug(slug);
-        declare.mutate(tag, { onSuccess: done });
-      }}
-      picker={picker}
-    />
+    <>
+      <AddTagField
+        label="Add an area"
+        placeholder="Add an area, e.g. terraform"
+        options={options}
+        isPending={declare.isPending}
+        errorMessage={
+          declare.isError && sentSlug === slug
+            ? declarationErrorMessage(declare.error)
+            : undefined
+        }
+        onTextChange={() => {
+          if (declare.isError) declare.reset();
+        }}
+        onAdd={(tag, done) => {
+          setSentSlug(slug);
+          declare.mutate(tag, { onSuccess: done });
+        }}
+        confirmAdd={confirmAdd}
+        picker={picker}
+      />
+      {dialog}
+    </>
   );
 }

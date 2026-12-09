@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,12 @@ import {
   useProposeTopic,
 } from "@/features/events/api/use-topics";
 import { ProposeTopicForm } from "@/features/events/ui/ProposeTopicForm";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/features/events/api/use-topics", () => ({
   useProposeTopic: vi.fn(),
   useEditTopic: vi.fn(),
@@ -58,6 +63,29 @@ describe("ProposeTopicForm", () => {
       title: "ES intro",
     });
   }, 15_000);
+
+  it("proposes with a tag still in the field on one click", async () => {
+    // given
+    const mutate = vi.fn();
+    mockUsePropose.mockReturnValue({
+      mutate,
+      isError: false,
+      isPending: false,
+    } as never);
+    render(<ProposeTopicForm slug="backend-guild" />);
+    await user.type(screen.getByLabelText(/title/i), "ES intro");
+    await user.type(screen.getByRole("combobox", { name: "Tags" }), "kafka");
+
+    // when
+    await user.click(screen.getByRole("button", { name: /^propose$/i }));
+
+    // then
+    await waitFor(() => expect(mutate).toHaveBeenCalledOnce());
+    expect(mutate.mock.calls[0]?.[0]).toMatchObject({
+      title: "ES intro",
+      tags: ["kafka"],
+    });
+  });
 
   it("calls onProposed after successful propose", async () => {
     const onProposed = vi.fn();

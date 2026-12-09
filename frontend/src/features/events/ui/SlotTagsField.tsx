@@ -1,8 +1,10 @@
-import { TagInput } from "@/components/ui/TagInput";
+import { CommunityTagInput } from "@/features/expertise/ui/CommunityTagInput";
 
 interface Props {
+  slug: string;
   value: string[];
   onChange: (tags: string[]) => void;
+  onBusyChange: (busy: boolean, leftOut: boolean) => void;
 }
 
 /**
@@ -13,12 +15,19 @@ interface Props {
  * Called "Topics" and not "Tags": a reader of this app already knows what a topic is, and "tag"
  * is the storage word, not the domain word.
  */
-export function SlotTagsField({ value, onChange }: Readonly<Props>) {
+export function SlotTagsField({
+  slug,
+  value,
+  onChange,
+  onBusyChange,
+}: Readonly<Props>) {
   return (
-    <TagInput
+    <CommunityTagInput
+      slug={slug}
       label="Topics"
       value={value}
       onChange={onChange}
+      onBusyChange={onBusyChange}
       placeholder="Add a topic and press Enter"
     />
   );

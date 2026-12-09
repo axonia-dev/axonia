@@ -1,10 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Artifact } from "@/features/knowledge/domain/artifact";
 import { EditArtifactForm } from "@/features/knowledge/ui/EditArtifactForm";
+import { renderInQueryClient as render } from "@/test/query-client";
 
+vi.mock(
+  "@/features/expertise/adapters/http-expertise-gateway",
+  () => import("@/test/known-tags-gateway"),
+);
 vi.mock("@/features/knowledge/api/use-artifact-types", () => ({
   useArtifactTypes: vi.fn(),
 }));

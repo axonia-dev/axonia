@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { TextInput } from "@/components/ui/TextInput";
+import { useTagFieldSubmit } from "@/components/ui/use-tag-field-submit";
 import { useRecordSlot } from "@/features/events/api/use-slot-presenters";
 import type { Section } from "@/features/events/domain/section";
 import type { Session } from "@/features/events/domain/session";
@@ -38,6 +39,8 @@ export function RecordSlotForm({
 
   const recordSlot = useRecordSlot(slug, session.id);
 
+  const submitDisabled = recordSlot.isPending || title.trim() === "";
+
   const submit = () => {
     recordSlot.mutate(
       {
@@ -53,6 +56,7 @@ export function RecordSlotForm({
       { onSuccess: onDone },
     );
   };
+  const tagField = useTagFieldSubmit({ submit, blocked: submitDisabled });
 
   return (
     <div className="flex flex-col gap-3">
@@ -67,15 +71,21 @@ export function RecordSlotForm({
         value={description}
         onChange={setDescription}
       />
-      <SlotTagsField value={tags} onChange={setTags} />
+      <SlotTagsField
+        slug={slug}
+        value={tags}
+        onChange={setTags}
+        onBusyChange={tagField.onBusyChange}
+      />
       <SlotFormTail
         minutes={minutes}
         onMinutesChange={setMinutes}
         section={section}
         onCancel={onDone}
-        onSubmit={submit}
+        onSubmit={tagField.requestSubmit}
         submitLabel="Add"
-        submitDisabled={recordSlot.isPending || title.trim() === ""}
+        submitDisabled={submitDisabled}
+        submitWaiting={tagField.isWaiting}
         error={recordSlot.error}
       />
     </div>

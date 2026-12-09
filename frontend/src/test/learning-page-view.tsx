@@ -1,4 +1,3 @@
-import { render } from "@testing-library/react";
 import {
   MemoryRouter,
   Route,
@@ -21,6 +20,7 @@ import type {
   LearningPage as LearningPageData,
 } from "@/features/learning/domain/learning";
 import { LearningPage } from "@/features/learning/ui/LearningPage";
+import { renderInQueryClient } from "@/test/query-client";
 
 /** Shared by the LearningPage suites; each declares its own `vi.mock` of the hook modules, this only feeds them. */
 
@@ -78,7 +78,7 @@ function LocationProbe() {
 }
 
 export function renderPage(search = "") {
-  return render(
+  return renderInQueryClient(
     <MemoryRouter initialEntries={[`/communities/platform/learning${search}`]}>
       <Routes>
         <Route
