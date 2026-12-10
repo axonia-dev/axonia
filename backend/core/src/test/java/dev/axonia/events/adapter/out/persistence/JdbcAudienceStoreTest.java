@@ -132,6 +132,59 @@ class JdbcAudienceStoreTest extends CoreJdbcTestSupport {
                 .extracting(AttendedSession::sessionId).containsExactly(june);
     }
 
+    @Test
+    void readers_countThePresentersOfARecordedSessionAsPresent() {
+
+        // given carol recorded at a session alice and carol present, with alice named after the audience was recorded,
+        // alice presenting at a held session whose audience was never recorded, and an "alice" presenting at a
+        // recorded session of another organization
+        var recorded = session(1L, "HELD", MAY, "Kafka night");
+        sut.replace("default", recorded, Set.of("carol"));
+        recordAudience(recorded);
+        presenter(recorded, "alice");
+        presenter(recorded, "carol");
+        var unrecorded = session(1L, "HELD", JUNE, "Streams");
+        presenter(unrecorded, "alice");
+        var elsewhere = sessionRepository.save(SessionEntityMother.any().organizationId("other").seriesId(null)
+                .status("HELD").scheduledAt(JUNE).occurrenceDate(null).title("Elsewhere").build()).getId();
+        recordAudience(elsewhere);
+        presenter(elsewhere, "alice");
+        var alice = AttendedSessionsQuery.builder().organizationId("default").userId("alice").offset(0).limit(10)
+                .build();
+
+        // when
+        var people = sut.userIds("default", recorded);
+        var sizes = sut.sizes("default", List.of(recorded, unrecorded, elsewhere));
+        var attended = sut.attended(alice);
+
+        // then
+        assertThat(people).containsExactly("alice", "carol");
+        assertThat(sizes).containsOnly(Map.entry(recorded, 2));
+        assertThat(attended).extracting(AttendedSession::sessionId).containsExactly(recorded);
+        assertThat(sut.countAttended(alice)).isEqualTo(1L);
+        assertThat(sut.userIds("default", elsewhere)).isEmpty();
+    }
+
+    private void recordAudience(Long sessionId) {
+
+        jdbc.update("UPDATE community_session SET guest_count = 0, audience_recorded_at = now() WHERE id = ?",
+                sessionId);
+    }
+
+    private void presenter(Long sessionId, String userId) {
+
+        jdbc.update("INSERT INTO event_section_type (organization_id, label, expects_presenter, created_at, "
+                + "updated_at, version, icon, accent_color) VALUES ('default', 'Talks', true, now(), now(), 0, "
+                + "'wrench', '#123456') ON CONFLICT DO NOTHING");
+        var sectionId = jdbc.queryForObject("INSERT INTO event_section (session_id, position, section_type_id) "
+                + "SELECT ?, count(*), (SELECT min(id) FROM event_section_type) FROM event_section "
+                + "WHERE session_id = ? RETURNING id", Long.class, sessionId, sessionId);
+        var slotId = jdbc.queryForObject(
+                "INSERT INTO event_slot (section_id, position, duration_minutes) VALUES (?, 0, 15) RETURNING id",
+                Long.class, sectionId);
+        jdbc.update("INSERT INTO event_slot_presenter (slot_id, user_id) VALUES (?, ?)", slotId, userId);
+    }
+
     private Long session(long communityId, String status, Instant at, String title) {
 
         return sessionRepository.save(SessionEntityMother.any().seriesId(communityId == 1L ? seriesId : null)

@@ -121,6 +121,23 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
     }
 
     @Test
+    void engagedUserIds_aPresenterOfARecordedSessionWasPresent() {
+
+        // given alice presents at a session whose audience is recorded without her, and bob at one never recorded
+        var communityId = community("backend-guild");
+        var recorded = heldSession(communityId, INSIDE, INSIDE);
+        recordAudience(recorded, 3);
+        presenter(slot(section(recorded), 0), "alice");
+        presenter(slot(section(heldSession(communityId, ALSO_INSIDE, ALSO_INSIDE)), 0), "bob");
+
+        // when
+        var actual = sut.engagedUserIds(communityId, FROM, TO);
+
+        // then
+        assertThat(actual).containsExactly("alice");
+    }
+
+    @Test
     void engagedUserIds_presenceAtASessionNotHeldDoesNotCount() {
 
         // given ivy is in the audience of a session that is no longer held
@@ -197,6 +214,27 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
 
         // then a person counts once per session attended, guests included
         assertThat(actual).isEqualTo(6);
+    }
+
+    @Test
+    void attended_aPresenterIsASeatEvenWhenMissingFromTheRecordedAudience() {
+
+        // given erin recorded with two guests at a session alice and erin present, and bob presenting at a held
+        // session whose audience was never recorded
+        var communityId = community("backend-guild");
+        var recorded = heldSession(communityId, INSIDE, INSIDE);
+        present(recorded, "erin");
+        recordAudience(recorded, 2);
+        var talks = section(recorded);
+        presenter(slot(talks, 0), "alice");
+        presenter(slot(talks, 1), "erin");
+        presenter(slot(section(heldSession(communityId, ALSO_INSIDE, ALSO_INSIDE)), 0), "bob");
+
+        // when
+        var actual = sut.attended(communityId, FROM, TO);
+
+        // then
+        assertThat(actual).isEqualTo(4);
     }
 
     @Test
@@ -401,6 +439,24 @@ class EventsSignalsAdapterTest extends CoreJdbcTestSupport {
         // then
         assertThat(actual).containsExactlyInAnyOrder(new BucketCredit(4, "bob"), new BucketCredit(6, "bob"),
                 new BucketCredit(9, "dana"));
+    }
+
+    @Test
+    void engagementCreditsPerBucket_aPresenterOfARecordedSessionWasPresent() {
+
+        // given alice presents at a day 3 session whose audience is recorded without her, and bob at a day 5 session
+        // never recorded
+        var communityId = community("backend-guild");
+        var recorded = heldSession(communityId, day(3), day(3));
+        recordAudience(recorded, 3);
+        presenter(slot(section(recorded), 0), "alice");
+        presenter(slot(section(heldSession(communityId, day(5), day(5))), 0), "bob");
+
+        // when
+        var actual = sut.engagementCreditsPerBucket(communityId, WINDOW_FROM, WINDOW_TO, BUCKETS);
+
+        // then
+        assertThat(actual).containsExactly(new BucketCredit(3, "alice"));
     }
 
     @Test

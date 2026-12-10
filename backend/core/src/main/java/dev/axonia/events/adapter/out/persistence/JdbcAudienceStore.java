@@ -24,9 +24,9 @@ import lombok.RequiredArgsConstructor;
 public class JdbcAudienceStore implements AudienceStore {
 
     private static final String ATTENDED_JOIN = """
-            FROM session_audience a
+            FROM {present} a
             JOIN community_session cs ON cs.id = a.session_id AND cs.organization_id = a.organization_id
-            """;
+            """.replace("{present}", SessionPresenceSql.PRESENT);
 
     private static final String ATTENDED_WHERE = """
             WHERE a.organization_id = :org AND a.user_id = :user AND cs.status = 'HELD'
@@ -39,6 +39,12 @@ public class JdbcAudienceStore implements AudienceStore {
 
     private static final String COUNT_SQL = "SELECT count(*) " + ATTENDED_JOIN + ATTENDED_WHERE;
 
+    private static final String PEOPLE_SQL = "SELECT user_id FROM " + SessionPresenceSql.PRESENT
+            + " a WHERE organization_id = :org AND session_id = :session ORDER BY user_id";
+
+    private static final String SIZES_SQL = "SELECT session_id, count(*) AS people FROM " + SessionPresenceSql.PRESENT
+            + " a WHERE organization_id = :org AND session_id IN (:ids) GROUP BY session_id";
+
     private final AudienceRepository audienceRepository;
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -46,7 +52,8 @@ public class JdbcAudienceStore implements AudienceStore {
     @Transactional(readOnly = true)
     public List<String> userIds(String organizationId, Long sessionId) {
 
-        return audienceRepository.findUserIds(organizationId, sessionId);
+        return jdbc.queryForList(PEOPLE_SQL,
+                new MapSqlParameterSource("org", organizationId).addValue("session", sessionId), String.class);
     }
 
     @Override
@@ -54,12 +61,9 @@ public class JdbcAudienceStore implements AudienceStore {
     public Map<Long, Integer> sizes(String organizationId, Collection<Long> sessionIds) {
 
         var sizes = new HashMap<Long, Integer>();
-        jdbc.query(
-                "SELECT session_id, count(*) AS people FROM session_audience WHERE organization_id = :org "
-                        + "AND session_id IN (:ids) GROUP BY session_id",
-                new MapSqlParameterSource("org", organizationId).addValue("ids", sessionIds), rs -> {
-                    sizes.put(rs.getLong("session_id"), rs.getInt("people"));
-                });
+        jdbc.query(SIZES_SQL, new MapSqlParameterSource("org", organizationId).addValue("ids", sessionIds), rs -> {
+            sizes.put(rs.getLong("session_id"), rs.getInt("people"));
+        });
         return sizes;
     }
 

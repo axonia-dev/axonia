@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.axonia.events.adapter.out.persistence.SessionPresenceSql;
 import dev.axonia.events.application.port.out.OrganizationContext;
 import dev.axonia.events.domain.Cadence;
 import dev.axonia.events.domain.CadenceUnit;
@@ -77,14 +78,14 @@ class EventsSignalsAdapter implements EventsSignals {
     private static final String RECORDED_SEATS = """
             FROM (
                 SELECT cs.scheduled_at, coalesce(cs.guest_count, 0) + (
-                           SELECT count(*) FROM session_audience a
+                           SELECT count(*) FROM {present} a
                            WHERE a.organization_id = cs.organization_id AND a.session_id = cs.id
                        ) AS seats
                 FROM community_session cs
                 WHERE cs.organization_id = :organizationId AND cs.community_id = :communityId AND cs.status = 'HELD'
                   AND cs.audience_recorded_at IS NOT NULL AND cs.scheduled_at >= :from AND cs.scheduled_at < :to
             ) cs
-            """;
+            """.replace("{present}", SessionPresenceSql.PRESENT);
 
     private static final String TOPIC_BUCKET = "least(floor(extract(epoch FROM (t.created_at - :from))"
             + " / :bucketSeconds), :lastBucket)::int";
@@ -179,12 +180,12 @@ class EventsSignalsAdapter implements EventsSignals {
                     SELECT a.user_id,
                            least(floor(extract(epoch FROM (cs.scheduled_at - :from)) / :bucketSeconds),
                                  :lastBucket)::int
-                    FROM session_audience a
+                    FROM {present} a
                     JOIN community_session cs ON a.session_id = cs.id
                     WHERE a.organization_id = :organizationId AND cs.community_id = :communityId
                       AND cs.status = 'HELD' AND cs.scheduled_at >= :from AND cs.scheduled_at < :to
                 ) act
-                """;
+                """.replace("{present}", SessionPresenceSql.PRESENT);
         return credits(sql, bucketParameters(communityId, from, to, buckets));
     }
 
@@ -249,12 +250,12 @@ class EventsSignalsAdapter implements EventsSignals {
                       AND v.created_at >= :from AND v.created_at < :to
                     UNION
                     SELECT a.user_id
-                    FROM session_audience a
+                    FROM {present} a
                     JOIN community_session cs ON a.session_id = cs.id
                     WHERE a.organization_id = :organizationId AND cs.community_id = :communityId
                       AND cs.status = 'HELD' AND cs.scheduled_at >= :from AND cs.scheduled_at < :to
                 ) engaged
-                """;
+                """.replace("{present}", SessionPresenceSql.PRESENT);
         return new HashSet<>(jdbc.query(sql, window(communityId, from, to), (rs, rowNum) -> rs.getString("user_id")));
     }
 
