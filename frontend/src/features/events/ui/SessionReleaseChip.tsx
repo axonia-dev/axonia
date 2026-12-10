@@ -17,7 +17,9 @@ import type { ReleaseAnswerSet } from "@/features/events/ui/release-answers";
 import type { SessionRelease } from "@/features/events/ui/release-chip";
 import { formatReleaseInstant } from "@/features/events/ui/release-copy";
 import { ReleasePreviewDialog } from "@/features/events/ui/ReleasePreviewDialog";
+import { roomsSection } from "@/features/events/ui/ReleaseRoomRows";
 import { ReleaseScheduleDialog } from "@/features/events/ui/ReleaseScheduleDialog";
+import { useReleaseRooms } from "@/features/events/ui/use-release-rooms";
 import { viewerZone } from "@/lib/zones";
 
 /** No instant chosen yet, which is what a suppressed message opens the picker on. */
@@ -77,6 +79,8 @@ export function SessionReleaseChip({
   const [scheduleValue, setScheduleValue] =
     useState<ZonedParts>(NOTHING_PICKED);
   const { chip, copy, preview } = release;
+  const roomsMenu = useReleaseRooms(slug, sessionId, release);
+  const rooms = roomsMenu.rooms;
   const { actions, releaseAt, latestReleaseAt } = answers;
   const suppressed = releaseAt === null;
 
@@ -107,6 +111,7 @@ export function SessionReleaseChip({
             <ChevronDown aria-hidden className="size-3 flex-none opacity-70" />
           </>
         }
+        onOpenChange={roomsMenu.setMenuOpen}
         onAction={(key) => {
           if (key === "now") actions.sendNow();
           if (key === "schedule") openSchedule();
@@ -148,9 +153,15 @@ export function SessionReleaseChip({
             </MenuItem>
           </MenuAnswerSection>
         )}
+        {roomsSection(
+          rooms,
+          roomsMenu.isPending,
+          release.answerable,
+          roomsMenu.sendTo,
+        )}
         {chip.previewable && (
           <>
-            {release.answerable && <MenuSeparator />}
+            {(release.answerable || rooms.length > 0) && <MenuSeparator />}
             {/* "it" rather than the message's noun: the heading directly above has just named
                 the message, and it puts this item in the same voice as the answers beside it. */}
             <MenuItem id="preview">

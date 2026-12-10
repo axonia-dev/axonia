@@ -101,7 +101,8 @@ public class CommunicationPersonalDataFootprint implements PersonalDataFootprint
     private TableFootprint communicationDelivery() {
 
         return TableFootprint.builder().table("communication_delivery").category(DataCategory.WHEN_AXONIA_CONTACTS_YOU)
-                .personal(List.of(new ColumnFootprint("user_id", Classification.SUBJECT, Disposition.DELETE_ROW)))
+                .personal(List.of(new ColumnFootprint("user_id", Classification.SUBJECT, Disposition.DELETE_ROW),
+                        new ColumnFootprint("requested_by", Classification.SUBJECT, Disposition.CLEAR)))
                 .notPersonal(Set.of("id", "organization_id", "message_id", "channel", "chat_destination_id", "status",
                         "attempts", "claimed_at", "sent_at", "read_at", "suppressed_reason", "created_at", "updated_at",
                         "version"))

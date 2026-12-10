@@ -17,11 +17,11 @@ import {
 import type {
   CloseSessionInput,
   FollowUpInput,
-  ReleaseMessageType,
   UpcomingReleaseInput,
   WrapUpReleaseInput,
 } from "@/features/events/domain/events-gateway";
 import type { Session } from "@/features/events/domain/session";
+import type { ReleaseMessageType } from "@/features/events/domain/session-room";
 import { healthKeys } from "@/features/health/api/query-keys";
 
 const gateway = httpEventsGateway;

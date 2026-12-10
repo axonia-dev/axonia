@@ -25,12 +25,14 @@ import dev.axonia.events.api.CreateOneOffRequest;
 import dev.axonia.events.api.ScheduleEntry;
 import dev.axonia.events.api.Session;
 import dev.axonia.events.api.SessionNaming;
+import dev.axonia.events.api.SessionRoom;
 import dev.axonia.events.application.CloseSessionRequest;
 import dev.axonia.events.application.FollowUpRequest;
 import dev.axonia.events.application.MessagePreview;
 import dev.axonia.events.application.OccurrenceSkipService;
 import dev.axonia.events.application.ScheduleService;
 import dev.axonia.events.application.SessionReleaseService;
+import dev.axonia.events.application.SessionRoomService;
 import dev.axonia.events.application.SessionService;
 import dev.axonia.events.application.UpcomingReleaseRequest;
 import dev.axonia.events.application.UpdateSessionRequest;
@@ -44,6 +46,7 @@ public class SessionController {
 
     private final SessionService sessionService;
     private final SessionReleaseService sessionReleaseService;
+    private final SessionRoomService sessionRoomService;
     private final OccurrenceSkipService occurrenceSkipService;
     private final ScheduleService scheduleService;
     private final SessionNaming sessionNaming;
@@ -158,6 +161,19 @@ public class SessionController {
     MessagePreview messagePreview(@PathVariable String slug, @PathVariable Long id, @RequestParam String type) {
 
         return sessionReleaseService.preview(slug, id, type);
+    }
+
+    @GetMapping("/communities/{slug}/sessions/{id}/rooms")
+    List<SessionRoom> rooms(@PathVariable String slug, @PathVariable Long id, @RequestParam String type) {
+
+        return sessionRoomService.rooms(slug, id, type);
+    }
+
+    @PostMapping("/communities/{slug}/sessions/{id}/rooms/{destinationId}")
+    List<SessionRoom> sendToRoom(@PathVariable String slug, @PathVariable Long id, @PathVariable long destinationId,
+            @RequestParam String type) {
+
+        return sessionRoomService.send(slug, id, type, destinationId);
     }
 
     @GetMapping("/communities/{slug}/schedule")

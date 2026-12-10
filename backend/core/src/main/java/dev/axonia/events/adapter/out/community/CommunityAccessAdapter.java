@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import dev.axonia.communication.api.ChatChannelStatus;
 import dev.axonia.communication.api.spi.ChatDestinationsPort.ChatFailure;
 import dev.axonia.community.api.ChatDestinations;
+import dev.axonia.community.api.ChatRoom;
 import dev.axonia.community.api.CommunicationSettings;
 import dev.axonia.community.api.Communities;
 import dev.axonia.community.api.CommunityCapabilities;
@@ -140,6 +141,12 @@ public class CommunityAccessAdapter implements CommunityAccess {
     public ChatChannelStatus chatDestinationStatus(String organizationId, long destinationId) {
 
         return chatDestinationService.statusFor(organizationId, destinationId);
+    }
+
+    @Override
+    public List<ChatRoom> chatRooms(long communityId) {
+
+        return chatDestinationService.roomsFor(organizationContext.organizationId(), communityId);
     }
 
     @Override

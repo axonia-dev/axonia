@@ -31,6 +31,9 @@ public class CommunicationMemberDataEraser implements MemberDataEraser {
 
         var params = Map.of("org", erasure.organizationId(), "user", erasure.userId(), "aboutFact",
                 OutboundMessage.ABOUT_USER_FACT);
+        var cleared = jdbc.update(
+                "UPDATE communication_delivery SET requested_by = NULL WHERE organization_id = :org AND requested_by = :user",
+                params);
         var deleted = jdbc.update(
                 "DELETE FROM communication_preference WHERE organization_id = :org AND user_id = :user", params);
         deleted += jdbc.update("DELETE FROM communication_delivery WHERE organization_id = :org AND user_id = :user",
@@ -47,6 +50,6 @@ public class CommunicationMemberDataEraser implements MemberDataEraser {
                  WHERE m.organization_id = :org
                    AND NOT EXISTS (SELECT 1 FROM communication_delivery d WHERE d.message_id = m.id)
                 """, params);
-        return new ErasureCounts(deleted, 0, 0, 0);
+        return new ErasureCounts(deleted, cleared, 0, 0);
     }
 }

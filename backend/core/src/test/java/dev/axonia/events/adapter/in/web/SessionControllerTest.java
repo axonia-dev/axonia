@@ -13,15 +13,19 @@ import dev.axonia.CoreWebMvcTest;
 import dev.axonia.events.api.ScheduleEntry;
 import dev.axonia.events.api.SessionMother;
 import dev.axonia.events.api.SessionNaming;
+import dev.axonia.events.api.SessionRoom;
+import dev.axonia.events.api.SessionRoomState;
 import dev.axonia.events.api.SessionStatus;
 import dev.axonia.events.application.MessagePreview;
 import dev.axonia.events.application.OccurrenceSkipService;
 import dev.axonia.events.application.ScheduleService;
 import dev.axonia.events.application.SessionReleaseService;
+import dev.axonia.events.application.SessionRoomService;
 import dev.axonia.events.application.SessionService;
 import dev.axonia.events.application.UpcomingReleaseRequest;
 import dev.axonia.events.domain.CheckpointDecision;
 import dev.axonia.events.domain.CheckpointOutcome;
+import dev.axonia.shared.api.error.ConflictException;
 import dev.axonia.shared.api.error.ForbiddenException;
 import dev.axonia.shared.api.error.ValidationException;
 import tools.jackson.core.JacksonException;
@@ -41,6 +45,9 @@ class SessionControllerTest extends ControllerTestSupport {
 
     @MockitoBean
     private SessionReleaseService sessionReleaseService;
+
+    @MockitoBean
+    private SessionRoomService sessionRoomService;
 
     @MockitoBean
     private OccurrenceSkipService occurrenceSkipService;
@@ -563,6 +570,46 @@ class SessionControllerTest extends ControllerTestSupport {
         // then
         actual.assertThat().hasStatus(400);
         verify(sessionReleaseService, never()).preview(any(), any(), any());
+    }
+
+    @Test
+    void rooms_returnsTheList() throws JacksonException {
+
+        var rooms = List.of(new SessionRoom(3L, "#design", SessionRoomState.SEND_NOW, null),
+                new SessionRoom(4L, "#web", SessionRoomState.SENT, Instant.parse("2026-12-09T10:00:00Z")));
+        when(sessionRoomService.rooms("frontend", 7L, "session_wrap_up")).thenReturn(rooms);
+
+        var actual = mvc.get().uri("/axonia/communities/{slug}/sessions/{id}/rooms?type=session_wrap_up", "frontend",
+                7L);
+
+        actual.assertThat().hasStatus(200).bodyJson().isEqualTo("""
+                [{"id":3,"name":"#design","state":"SEND_NOW","sentAt":null},
+                 {"id":4,"name":"#web","state":"SENT","sentAt":"2026-12-09T10:00:00Z"}]
+                """);
+    }
+
+    @Test
+    void sendToRoom_returnsTheRefreshedList() {
+
+        when(sessionRoomService.send("frontend", 7L, "session_wrap_up", 3L))
+                .thenReturn(List.of(new SessionRoom(3L, "#design", SessionRoomState.SENDING, null)));
+
+        var actual = mvc.post().uri("/axonia/communities/{slug}/sessions/{id}/rooms/{room}?type=session_wrap_up",
+                "frontend", 7L, 3L);
+
+        actual.assertThat().hasStatus(200).bodyJson().extractingPath("$[0].state").isEqualTo("SENDING");
+    }
+
+    @Test
+    void sendToRoom_conflict_is409WithCode() {
+
+        when(sessionRoomService.send("frontend", 7L, "session_wrap_up", 3L))
+                .thenThrow(new ConflictException("ALREADY_SENT", "The room already has this message"));
+
+        var actual = mvc.post().uri("/axonia/communities/{slug}/sessions/{id}/rooms/{room}?type=session_wrap_up",
+                "frontend", 7L, 3L);
+
+        actual.assertThat().hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("ALREADY_SENT");
     }
 
     @Test

@@ -13,6 +13,7 @@ import dev.axonia.communication.api.ChatChannelStatus;
 import dev.axonia.communication.api.ChatFailureKind;
 import dev.axonia.communication.api.spi.ChatDestinationsPort.ChatFailure;
 import dev.axonia.community.api.ChatDestinations;
+import dev.axonia.community.api.ChatRoom;
 import dev.axonia.community.api.CommunicationSettings;
 import dev.axonia.community.api.Communities;
 import dev.axonia.community.api.Community;
@@ -286,6 +287,15 @@ class CommunityAccessAdapterTest {
 
         // when / then
         assertThat(sut.chatDestinationIds("acme", 7L)).containsExactly(11L, 12L);
+    }
+
+    @Test
+    void chatRooms_listsTheCurrentOrganizationsRoomsOfTheCommunity() {
+
+        when(organizationContext.organizationId()).thenReturn("acme");
+        when(chatDestinationService.roomsFor("acme", 7L)).thenReturn(List.of(new ChatRoom(11L, "#guild")));
+
+        assertThat(sut.chatRooms(7L)).containsExactly(new ChatRoom(11L, "#guild"));
     }
 
     @Test

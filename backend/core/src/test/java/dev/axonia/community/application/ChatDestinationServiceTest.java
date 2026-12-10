@@ -21,6 +21,7 @@ import dev.axonia.communication.api.ChatPlatformName;
 import dev.axonia.communication.api.ChatSendFailedException;
 import dev.axonia.communication.api.ChatWebhooks;
 import dev.axonia.communication.api.spi.ChatDestinationsPort.ChatFailure;
+import dev.axonia.community.api.ChatRoom;
 import dev.axonia.community.application.port.out.ChatDestinationStore;
 import dev.axonia.community.application.port.out.CurrentUser;
 import dev.axonia.community.application.port.out.OrganizationContext;
@@ -349,6 +350,16 @@ class ChatDestinationServiceTest {
         when(destinations.find(ORG, DESTINATION_ID)).thenReturn(Optional.of(stored));
 
         assertThat(service.statusFor(ORG, DESTINATION_ID)).isInstanceOf(ChatChannelStatus.NotConfigured.class);
+    }
+
+    @Test
+    void roomsFor_listsTheCommunitysRoomsByName() {
+
+        when(destinations.listOf(ORG, COMMUNITY_ID)).thenReturn(List.of(entity("#zeta", URL).toBuilder().id(1L).build(),
+                entity("#Alpha", URL).toBuilder().id(2L).build()));
+
+        assertThat(service.roomsFor(ORG, COMMUNITY_ID)).containsExactly(new ChatRoom(2L, "#Alpha"),
+                new ChatRoom(1L, "#zeta"));
     }
 
     @Test

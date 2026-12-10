@@ -28,6 +28,7 @@ interface MenuButtonProps extends MenuSelectionProps {
   /** Optional custom trigger content; defaults to the label text. */
   trigger?: ReactNode;
   onAction?: (key: Key) => void;
+  onOpenChange?: (isOpen: boolean) => void;
   className?: string;
   children: ReactNode;
 }
@@ -70,13 +71,14 @@ export function MenuButton({
   label,
   trigger,
   onAction,
+  onOpenChange,
   selectionMode,
   selectedKeys,
   className,
   children,
 }: Readonly<MenuButtonProps>) {
   return (
-    <MenuTrigger>
+    <MenuTrigger {...(onOpenChange !== undefined ? { onOpenChange } : {})}>
       <AriaButton
         aria-label={label}
         className={cn(
@@ -110,6 +112,8 @@ interface MenuItemProps {
    *  and its glyph together. Destructiveness is a property of the item, not a
    *  colour the caller picks. */
   tone?: "default" | "danger";
+  /** False keeps the menu open after this item is chosen, for an action whose result shows in it. */
+  shouldCloseOnSelect?: boolean;
   children: ReactNode;
 }
 
@@ -119,6 +123,7 @@ export function MenuItem({
   href,
   onAction,
   tone = "default",
+  shouldCloseOnSelect,
   children,
 }: Readonly<MenuItemProps>) {
   return (
@@ -126,6 +131,7 @@ export function MenuItem({
       id={id}
       {...(href !== undefined ? { href } : {})}
       {...(onAction !== undefined ? { onAction } : {})}
+      {...(shouldCloseOnSelect !== undefined ? { shouldCloseOnSelect } : {})}
       isDisabled={isDisabled ?? false}
       className={cn(
         itemClass,
@@ -162,6 +168,15 @@ export function MenuAnswerSection({
       </Header>
       {children}
     </AriaMenuSection>
+  );
+}
+
+/** A row that is read, not chosen: a top-level `Header`, so it takes no focus and shares no id. */
+export function MenuStaticRow({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <Header className="flex items-center gap-2 px-3 py-2 text-sm">
+      {children}
+    </Header>
   );
 }
 

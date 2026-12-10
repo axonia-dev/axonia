@@ -1,5 +1,7 @@
 package dev.axonia.communication.api;
 
+import java.util.List;
+
 /**
  * Answers what happened to the messages the outbox holds for one subject - the read half of the outbox, alongside
  * {@link CommunicationPort#enqueue}'s write half. {@code events} is the first caller: its session wrap-up card has no
@@ -21,4 +23,10 @@ public interface MessageOutcomePort {
      * subject, in this organization" is the true answer to both.
      */
     MessageOutcome outcomeFor(MessageType type, String subjectRef);
+
+    /** One entry per chat delivery that names a room; counts rooms, never people. */
+    List<RoomOutcome> roomOutcomesFor(MessageType type, String subjectRef);
+
+    /** Whether the message's chat side has settled, is still waiting, was deliberately stopped, or does not exist. */
+    ChatSideState chatSideFor(MessageType type, String subjectRef);
 }

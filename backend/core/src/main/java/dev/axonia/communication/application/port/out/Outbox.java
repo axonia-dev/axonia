@@ -38,6 +38,21 @@ public interface Outbox {
     /** The one message row for a subject, if a sender already enqueued it. */
     Optional<OutboxMessage> findMessageForSubject(MessageType type, String subjectRef);
 
+    /** The status and suppression reason of the message's chat placeholder, if it has one. */
+    Optional<ChatSide> chatSideOf(long messageId);
+
+    /** Every chat delivery of the message that names a room. */
+    List<RoomRow> roomRowsOf(long messageId);
+
+    /** Inserts or re-arms the room's chat delivery; false when it is sent, pending, sending or failed. */
+    boolean armRoom(long messageId, long destinationId, String requestedBy, Instant now);
+
+    record ChatSide(String status, String suppressedReason) {
+    }
+
+    record RoomRow(long destinationId, String status, String suppressedReason, Instant sentAt) {
+    }
+
     /**
      * A well-named parameter object rather than a six-parameter {@code claim}, which PMD would refuse. {@code mailHeld}
      * leaves every mail row where it is and claims only in-app and chat rows, for the rest of a tick in which the

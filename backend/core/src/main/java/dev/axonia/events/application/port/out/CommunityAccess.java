@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import dev.axonia.communication.api.ChatChannelStatus;
 import dev.axonia.communication.api.spi.ChatDestinationsPort.ChatFailure;
+import dev.axonia.community.api.ChatRoom;
 import dev.axonia.community.api.CommunicationSettings;
 import dev.axonia.community.api.CommunityHero;
 import dev.axonia.community.api.CommunityIdentity;
@@ -118,6 +119,9 @@ public interface CommunityAccess {
      * {@link #chatDestinationStatus}.
      */
     List<Long> chatDestinationIds(String organizationId, long communityId);
+
+    /** The community's current rooms by name; reads the caller's organization from the request. */
+    List<ChatRoom> chatRooms(long communityId);
 
     /**
      * Records that a post reached the destination, resetting its failure streak. Org-explicit for the same no-JWT

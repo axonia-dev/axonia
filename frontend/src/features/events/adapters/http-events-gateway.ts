@@ -27,6 +27,7 @@ import { calendarSubscriptionEndpoints } from "./http-calendar-subscription-endp
 import { feedbackEndpoints } from "./http-feedback-endpoints";
 import { memoryEndpoints } from "./http-memory-endpoints";
 import { sessionEndpoints } from "./http-session-endpoints";
+import { sessionRoomEndpoints } from "./http-session-room-endpoints";
 import { slotEndpoints } from "./http-slot-endpoints";
 import { topicEndpoints } from "./http-topic-endpoints";
 
@@ -41,6 +42,7 @@ const messagePreviewSchema = z.object({
 
 export const httpEventsGateway: EventsGateway = {
   ...sessionEndpoints,
+  ...sessionRoomEndpoints,
   ...slotEndpoints,
   ...topicEndpoints,
   ...calendarSubscriptionEndpoints,

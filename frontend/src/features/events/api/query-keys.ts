@@ -2,8 +2,8 @@ import type {
   ActionItemListParams,
   PageParams,
   PastSessionParams,
-  ReleaseMessageType,
 } from "@/features/events/domain/events-gateway";
+import type { ReleaseMessageType } from "@/features/events/domain/session-room";
 import type { TopicListParams } from "@/features/events/domain/topic-gateway";
 
 export const sectionTypeKeys = {
@@ -36,6 +36,8 @@ export const sessionKeys = {
   // session would serve one dialog the other's cached HTML.
   messagePreview: (sessionId: number, messageType: ReleaseMessageType) =>
     [...sessionKeys.all, "message-preview", sessionId, messageType] as const,
+  rooms: (sessionId: number, messageType: ReleaseMessageType) =>
+    [...sessionKeys.all, "rooms", sessionId, messageType] as const,
 };
 
 /** The reader's own attended sessions, across the Organization (null) or in one community. */

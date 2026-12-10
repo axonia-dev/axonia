@@ -40,14 +40,24 @@ public class CommunicationPersonalDataExporter implements PersonalDataExporter {
     private ExportFragment organizationFragment(ExportScope.InOrganization scope) {
 
         Map<String, Object> payload = Map.of("communication_preference", rowsOf("communication_preference", scope),
-                "communication_delivery", rowsOf("communication_delivery", scope), "communication_message",
-                messageRows(scope));
+                "communication_delivery", rowsOf("communication_delivery", scope), "communication_delivery_requested",
+                requestedRows(scope), "communication_message", messageRows(scope));
         return new ExportFragment("communication.json", payload, List.of());
     }
 
     private List<Map<String, Object>> rowsOf(String table, ExportScope.InOrganization scope) {
 
         var query = ExportQueries.byOrganizationAndUser(footprint.table(table), "user_id", scope);
+        return jdbc.queryForList(query.sql(), query.params());
+    }
+
+    private List<Map<String, Object>> requestedRows(ExportScope.InOrganization scope) {
+
+        if (!(scope instanceof ExportScope.OneMember)) {
+            return List.of();
+        }
+        var query = ExportQueries.byOrganizationAndUser(footprint.table("communication_delivery"), "requested_by",
+                scope);
         return jdbc.queryForList(query.sql(), query.params());
     }
 

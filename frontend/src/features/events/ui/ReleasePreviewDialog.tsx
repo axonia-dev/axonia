@@ -1,6 +1,6 @@
 import { MessagePreviewDialog } from "@/components/patterns/MessagePreviewDialog";
 import { useMessagePreview } from "@/features/events/api/use-session";
-import type { ReleaseMessageType } from "@/features/events/domain/events-gateway";
+import type { ReleaseMessageType } from "@/features/events/domain/session-room";
 import { eventsErrorMessage } from "@/features/events/events-errors";
 
 /** What the dialog is called and what the iframe announces itself as, per message type. */

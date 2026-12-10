@@ -3,6 +3,7 @@ package dev.axonia.community.application;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import dev.axonia.communication.api.ChatSendFailedException;
 import dev.axonia.communication.api.ChatWebhooks;
 import dev.axonia.communication.api.spi.ChatDestinationsPort.ChatFailure;
 import dev.axonia.community.api.ChatDestinations;
+import dev.axonia.community.api.ChatRoom;
 import dev.axonia.community.application.port.out.ChatDestinationStore;
 import dev.axonia.community.application.port.out.CurrentUser;
 import dev.axonia.community.application.port.out.OrganizationContext;
@@ -177,6 +179,15 @@ public class ChatDestinationService implements ChatDestinations {
     public List<Long> destinationIdsFor(String organizationId, long communityId) {
 
         return destinations.idsOf(organizationId, communityId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChatRoom> roomsFor(String organizationId, long communityId) {
+
+        return destinations.listOf(organizationId, communityId).stream()
+                .map(destination -> new ChatRoom(destination.getId(), destination.getName()))
+                .sorted(Comparator.comparing(ChatRoom::name, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
     @Override

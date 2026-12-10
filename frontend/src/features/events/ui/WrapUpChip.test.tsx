@@ -11,15 +11,17 @@ import { ApiError } from "@/lib/api-client";
 import { typeDateTime } from "@/test/date-time-fields";
 import { aScheduledSession } from "@/test/session-fixture";
 
+vi.mock("@/features/events/api/use-session-rooms", () => ({
+  useSessionRooms: () => ({}),
+  useSendToRoom: () => ({}),
+}));
 vi.mock("@/features/events/api/use-session", () => ({
   useSetWrapUpRelease: vi.fn(),
-  // The chip carries the preview dialog beside the answers; it stays shut here.
   useMessagePreview: vi.fn(() => ({ isLoading: false, isError: false })),
 }));
 vi.mock("@/components/ui/toast", () => ({ notifyError: vi.fn() }));
 
-const releaseMutate = vi.fn();
-const releaseReset = vi.fn();
+const [releaseMutate, releaseReset] = [vi.fn(), vi.fn()];
 
 /** The wrap-up's own fixture: a session already held and closed out, with a wrap-up scheduled
  *  for three days later. */

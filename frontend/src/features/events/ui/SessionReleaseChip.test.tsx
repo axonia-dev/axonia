@@ -19,6 +19,11 @@ vi.mock("@/features/events/api/use-session", () => ({
   useMessagePreview: vi.fn(),
 }));
 
+vi.mock("@/features/events/api/use-session-rooms", () => ({
+  useSessionRooms: () => ({ data: undefined }),
+  useSendToRoom: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 const RELEASE_AT = "2026-03-12T09:00:00Z";
 
 const scheduleAt =

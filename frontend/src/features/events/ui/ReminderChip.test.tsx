@@ -11,6 +11,11 @@ import { ApiError } from "@/lib/api-client";
 import { typeDateTime } from "@/test/date-time-fields";
 import { aScheduledSession } from "@/test/session-fixture";
 
+vi.mock("@/features/events/api/use-session-rooms", () => ({
+  useSessionRooms: () => ({ data: undefined }),
+  useSendToRoom: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 vi.mock("@/features/events/api/use-session", () => ({
   useSetUpcomingRelease: vi.fn(),
   // The chip carries the preview dialog beside the answers; it stays shut here.

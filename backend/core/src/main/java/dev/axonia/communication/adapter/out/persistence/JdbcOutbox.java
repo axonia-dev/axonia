@@ -20,12 +20,14 @@ import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.axonia.communication.api.ChatSideState;
 import dev.axonia.communication.api.CommunicationPort;
 import dev.axonia.communication.api.MessageOutcome;
 import dev.axonia.communication.api.MessageOutcomePort;
 import dev.axonia.communication.api.MessageType;
 import dev.axonia.communication.api.OutboundMessage;
 import dev.axonia.communication.api.OutboxStatus;
+import dev.axonia.communication.api.RoomOutcome;
 import dev.axonia.communication.api.SuppressionReason;
 import dev.axonia.communication.api.spi.ChatDestinationsPort;
 import dev.axonia.communication.application.OutboxDrain;
@@ -490,6 +492,79 @@ public class JdbcOutbox implements CommunicationPort, MessageOutcomePort, Outbox
                                 .messageType(rs.getString("message_type")).subjectRef(rs.getString("subject_ref"))
                                 .template(rs.getString("template")).facts(rs.getString("facts")).build())
                 .stream().findFirst();
+    }
+
+    @Override
+    public Optional<ChatSide> chatSideOf(long messageId) {
+
+        return jdbc
+                .query("""
+                        SELECT status, suppressed_reason
+                          FROM communication_delivery
+                         WHERE message_id = :message
+                           AND channel = 'CHAT'
+                           AND chat_destination_id IS NULL
+                           AND organization_id = current_setting('app.current_org', true)
+                        """, new MapSqlParameterSource("message", messageId),
+                        (rs, rowNum) -> new ChatSide(rs.getString("status"), rs.getString("suppressed_reason")))
+                .stream().findFirst();
+    }
+
+    @Override
+    public List<RoomRow> roomRowsOf(long messageId) {
+
+        return jdbc.query("""
+                SELECT chat_destination_id, status, suppressed_reason, sent_at
+                  FROM communication_delivery
+                 WHERE message_id = :message
+                   AND channel = 'CHAT'
+                   AND chat_destination_id IS NOT NULL
+                   AND organization_id = current_setting('app.current_org', true)
+                 ORDER BY chat_destination_id
+                """, new MapSqlParameterSource("message", messageId),
+                (rs, rowNum) -> new RoomRow(rs.getLong("chat_destination_id"), rs.getString("status"),
+                        rs.getString("suppressed_reason"), toInstant(rs, "sent_at")));
+    }
+
+    @Override
+    @Transactional
+    public boolean armRoom(long messageId, long destinationId, String requestedBy, Instant now) {
+
+        return jdbc.update("""
+                INSERT INTO communication_delivery
+                    (organization_id, message_id, user_id, channel, chat_destination_id, status, requested_by,
+                     created_at, updated_at, version)
+                SELECT m.organization_id, m.id, NULL, 'CHAT', :destination, 'PENDING', :requestedBy, :now, :now, 0
+                  FROM communication_message m
+                 WHERE m.id = :message
+                   AND m.organization_id = current_setting('app.current_org', true)
+                ON CONFLICT (message_id, chat_destination_id) WHERE channel = 'CHAT' AND chat_destination_id IS NOT NULL
+                DO UPDATE SET status = 'PENDING', attempts = 0, suppressed_reason = NULL, claimed_at = NULL,
+                              requested_by = EXCLUDED.requested_by, updated_at = EXCLUDED.updated_at,
+                              version = communication_delivery.version + 1
+                WHERE communication_delivery.status = 'ABANDONED'
+                   OR (communication_delivery.status = 'SUPPRESSED'
+                       AND communication_delivery.suppressed_reason = 'DESTINATION_BROKEN')
+                """, new MapSqlParameterSource().addValue("message", messageId).addValue("destination", destinationId)
+                .addValue("requestedBy", requestedBy).addValue("now", Timestamp.from(now))) == 1;
+    }
+
+    @Override
+    public List<RoomOutcome> roomOutcomesFor(MessageType type, String subjectRef) {
+
+        return findMessageForSubject(type, subjectRef).map(message -> roomRowsOf(message.getId()).stream()
+                .map(row -> new RoomOutcome(row.destinationId(), OutboxStatus.valueOf(row.status()),
+                        row.suppressedReason() == null ? null : SuppressionReason.valueOf(row.suppressedReason()),
+                        row.sentAt()))
+                .toList()).orElseGet(List::of);
+    }
+
+    @Override
+    public ChatSideState chatSideFor(MessageType type, String subjectRef) {
+
+        return findMessageForSubject(type, subjectRef).map(message -> chatSideOf(message.getId())
+                .map(side -> ChatSideState.of(side.status(), side.suppressedReason())).orElse(ChatSideState.STOPPED))
+                .orElse(ChatSideState.NONE);
     }
 
     private static int countOf(Map<String, Long> byStatus, OutboxStatus... statuses) {

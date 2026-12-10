@@ -24,6 +24,8 @@ import type {
   FeedbackAnswer,
   SessionFeedback,
 } from "@/features/events/domain/session-feedback";
+import type { ReleaseMessageType } from "@/features/events/domain/session-room";
+import type { SessionRoomGateway } from "@/features/events/domain/session-room-gateway";
 import type { SlotGateway } from "@/features/events/domain/slot-gateway";
 import type { TopicGateway } from "@/features/events/domain/topic-gateway";
 import type { Page } from "@/lib/page";
@@ -178,14 +180,6 @@ export type UpcomingReleaseInput =
   | { sendNow?: never; releaseAt: string }
   | { sendNow?: never; releaseAt?: never };
 
-/**
- * The two member-facing session messages an organizer releases, as the wire codes the API
- * takes - the backend's `ReleasableMessage`, narrowed from `MessageType`. The organizer-only
- * awaiting-close nudge is deliberately absent: it stays automatic, so there
- * is no intent to control and nothing to preview.
- */
-export type ReleaseMessageType = "session_upcoming" | "session_wrap_up";
-
 /** What `GET .../message-preview?type=...` answers with: the subject and HTML a send of that
  *  message type would produce for the session right now, rendered for the previewing member. */
 interface MessagePreview {
@@ -193,7 +187,8 @@ interface MessagePreview {
   html: string;
 }
 
-export interface EventsGateway extends SlotGateway, TopicGateway {
+export interface EventsGateway
+  extends SlotGateway, TopicGateway, SessionRoomGateway {
   /** The zones this community's members read, and how many read each. Members with no clock are
    *  absent; a community nobody has measured answers with an empty list. */
   memberZones(slug: string): Promise<MemberZone[]>;

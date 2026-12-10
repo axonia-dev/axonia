@@ -51,7 +51,8 @@ class CommunicationDataSubjectRightsTest extends FootprintTestSupport {
         assertThat(footprint.table("communication_delivery").personal())
                 .extracting(column -> column.column(), column -> column.classification(),
                         column -> column.disposition())
-                .containsExactly(tuple("user_id", Classification.SUBJECT, Disposition.DELETE_ROW));
+                .containsExactly(tuple("user_id", Classification.SUBJECT, Disposition.DELETE_ROW),
+                        tuple("requested_by", Classification.SUBJECT, Disposition.CLEAR));
     }
 
     /**
@@ -69,7 +70,7 @@ class CommunicationDataSubjectRightsTest extends FootprintTestSupport {
         assertThat(footprint.table("communication_message").exportedColumns()).containsExactlyInAnyOrder("facts",
                 "message_type", "created_at", "updated_at");
         assertThat(footprint.table("communication_delivery").exportedColumns()).containsExactlyInAnyOrder("user_id",
-                "status", "sent_at", "read_at", "suppressed_reason", "created_at", "updated_at");
+                "requested_by", "status", "sent_at", "read_at", "suppressed_reason", "created_at", "updated_at");
     }
 
     @Test
@@ -80,6 +81,22 @@ class CommunicationDataSubjectRightsTest extends FootprintTestSupport {
         var fragment = exporter.export(new ExportScope.OneMember(ORG, MEMBER));
 
         assertThat(json(fragment)).contains("rights-test-presenter");
+    }
+
+    @Test
+    void exportsTheRoomPostsAMemberAskedFor() {
+
+        var message = seedMessage("session:rights-room", "room-presenter");
+        jdbc.update(
+                "INSERT INTO communication_delivery (organization_id, message_id, user_id, channel, "
+                        + "chat_destination_id, status, requested_by, created_at, updated_at, version) VALUES (:org, "
+                        + ":message, NULL, 'CHAT', 77, 'PENDING', :user, now(), now(), 0)",
+                Map.of("org", ORG, "message", message, "user", MEMBER));
+
+        var fragment = exporter.export(new ExportScope.OneMember(ORG, MEMBER));
+
+        assertThat(json(fragment)).contains("communication_delivery_requested").contains("requested_by")
+                .contains(MEMBER);
     }
 
     /**

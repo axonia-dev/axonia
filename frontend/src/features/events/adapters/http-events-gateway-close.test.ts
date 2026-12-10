@@ -203,3 +203,38 @@ describe("httpEventsGateway close, the two releases and message previews", () =>
     );
   });
 });
+
+describe("httpEventsGateway session rooms", () => {
+  const rooms = [
+    { id: 5, name: "Design guild", state: "SEND_NOW", sentAt: null },
+  ];
+
+  it("listSessionRooms GETs the rooms of the message type", async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(rooms));
+    const listed = await httpEventsGateway.listSessionRooms(
+      "backend-guild",
+      9,
+      "session_wrap_up",
+    );
+    expect(listed).toEqual(rooms);
+    const call = vi.mocked(fetch).mock.calls[0];
+    expect(urlOf(call?.[0])).toContain(
+      "/axonia/communities/backend-guild/sessions/9/rooms?type=session_wrap_up",
+    );
+  });
+
+  it("sendToRoom POSTs to the room", async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(rooms));
+    await httpEventsGateway.sendToRoom(
+      "backend-guild",
+      9,
+      "session_upcoming",
+      5,
+    );
+    const call = vi.mocked(fetch).mock.calls[0];
+    expect(urlOf(call?.[0])).toContain(
+      "/axonia/communities/backend-guild/sessions/9/rooms/5?type=session_upcoming",
+    );
+    expect(call?.[1]?.method).toBe("POST");
+  });
+});

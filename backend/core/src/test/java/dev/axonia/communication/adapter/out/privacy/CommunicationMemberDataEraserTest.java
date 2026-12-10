@@ -87,6 +87,25 @@ class CommunicationMemberDataEraserTest extends FootprintTestSupport {
         assertThat(countDelivery("third-user")).isEqualTo(1);
     }
 
+    @Test
+    void erase_clearsRequestedByOnARoomRow() {
+
+        var messageId = seedMessage("session_wrap_up", "session:room");
+        jdbc.update(
+                "INSERT INTO communication_delivery (organization_id, message_id, user_id, channel, "
+                        + "chat_destination_id, status, requested_by, created_at, updated_at, version) VALUES (:org, "
+                        + ":message, NULL, 'CHAT', 9, 'PENDING', :user, now(), now(), 0)",
+                Map.of("org", ORG, "message", messageId, "user", TARGET));
+
+        var counts = eraser.erase(erasureOf(TARGET));
+
+        assertThat(counts.cleared()).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM communication_delivery WHERE organization_id = :org AND chat_destination_id = 9 "
+                        + "AND requested_by IS NULL",
+                Map.of("org", ORG), Long.class)).isEqualTo(1);
+    }
+
     private static MemberErasure erasureOf(String userId) {
 
         return MemberErasure.builder().organizationId(ORG).userId(userId).surrogateId("erased:test-surrogate")

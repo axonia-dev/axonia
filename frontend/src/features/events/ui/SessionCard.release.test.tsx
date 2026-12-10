@@ -16,6 +16,11 @@ import { aScheduledSession } from "@/test/session-fixture";
 
 // Split out of SessionCard.test.tsx, which was over eslint's max-lines: what the card says about
 // the session's own outgoing mail, and who it says it to.
+vi.mock("@/features/events/api/use-session-rooms", () => ({
+  useSessionRooms: () => ({ data: undefined }),
+  useSendToRoom: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 vi.mock("@/features/events/ui/SectionBlock", () => ({
   SectionBlock: () => null,
 }));

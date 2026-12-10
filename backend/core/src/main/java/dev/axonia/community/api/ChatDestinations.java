@@ -12,6 +12,8 @@ public interface ChatDestinations {
     /** A destination removed, or whose stored URL no longer parses, reads as {@code NotConfigured}. */
     ChatChannelStatus statusFor(String organizationId, long destinationId);
 
+    List<ChatRoom> roomsFor(String organizationId, long communityId);
+
     List<Long> destinationIdsFor(String organizationId, long communityId);
 
     void recordChatDelivered(String organizationId, long destinationId, Instant at);

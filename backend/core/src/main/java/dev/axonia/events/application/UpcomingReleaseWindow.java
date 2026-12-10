@@ -84,4 +84,11 @@ public final class UpcomingReleaseWindow {
                     "A reminder cannot be changed once the session has started");
         }
     }
+
+    /** The reminder's window: still scheduled and not yet started; also the room catch-up's. */
+    public static boolean isOpen(SessionRecord session, Clock clock) {
+
+        return "SCHEDULED".equals(session.getStatus()) && session.getScheduledAt() != null
+                && session.getScheduledAt().isAfter(clock.instant());
+    }
 }
