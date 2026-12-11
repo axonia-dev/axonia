@@ -6,6 +6,9 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dev.axonia.communication.adapter.out.chat.ChatPost.Item;
+import dev.axonia.communication.adapter.out.chat.ChatPost.Link;
+import dev.axonia.communication.adapter.out.chat.ChatPost.Section;
 import dev.axonia.communication.api.MessageType;
 import dev.axonia.communication.application.note.NoteParser;
 
@@ -30,10 +33,11 @@ class ChatPostBuildersTest {
         assertThat(post.sender()).isEqualTo("Backend Guild");
         assertThat(post.headline()).isEqualTo("Event sourcing in anger");
         assertThat(post.whenLine()).contains("1 September 2026");
-        assertThat(post.details()).contains(Map.entry("Talks", "Event sourcing in anger, with Ada"));
-        assertThat(post.details()).contains(Map.entry("Open slots", "2"));
-        assertThat(post.actionLabel()).isEqualTo("View the session");
-        assertThat(post.actionUrl()).isEqualTo("https://axonia.example/s/1");
+        assertThat(post.sections()).containsExactly(
+                new Section("Talks", List.of(Item.builder().text("Event sourcing in anger").caption("Ada").build())));
+        assertThat(post.facts()).containsExactly(Map.entry("Open slots", "2"));
+        assertThat(post.action()).isEqualTo(new Link("View the session", "https://axonia.example/s/1"));
+        assertThat(post.secondaryAction()).isNull();
     }
 
     @Test
@@ -46,8 +50,9 @@ class ChatPostBuildersTest {
                         List.of(Map.of("title", "Event sourcing in anger", "presenter", "Ada")), "sender", SENDER));
 
         assertThat(post.note()).isEqualTo(NoteParser.parse("We agreed to spike it."));
-        assertThat(post.details()).contains(Map.entry("Recording", "https://rec.example/1"));
-        assertThat(post.details()).contains(Map.entry("Attended", "24"));
+        assertThat(post.secondaryAction()).isEqualTo(new Link("Watch the recording", "https://rec.example/1"));
+        assertThat(post.facts()).contains(Map.entry("Attended", "24"));
+        assertThat(post.action()).isEqualTo(new Link("View the wrap-up", "https://axonia.example/s/1"));
     }
 
     @Test
@@ -58,7 +63,9 @@ class ChatPostBuildersTest {
                         "https://axonia.example/s/1", "attendeeCount", 0, "talks",
                         List.of(Map.of("title", "Open floor")), "sender", SENDER));
 
-        assertThat(post.details()).contains(Map.entry("Talks", "Open floor")).doesNotContainKey("Attended");
+        assertThat(post.sections())
+                .containsExactly(new Section("Talks", List.of(Item.builder().text("Open floor").build())));
+        assertThat(post.facts()).doesNotContainKey("Attended");
     }
 
     @Test
@@ -69,10 +76,9 @@ class ChatPostBuildersTest {
                         "https://axonia.example/s/1", "talks", List.of(), "sender", SENDER));
 
         assertThat(post.note()).isNull();
-        assertThat(post.details()).doesNotContainKey("Recording");
-        assertThat(post.details()).doesNotContainKey("Attended");
-        assertThat(post.details()).doesNotContainKey("Resources");
-        assertThat(post.details()).doesNotContainKey("How was it?");
+        assertThat(post.secondaryAction()).isNull();
+        assertThat(post.sections()).isEmpty();
+        assertThat(post.facts()).isEmpty();
     }
 
     @Test
@@ -88,21 +94,24 @@ class ChatPostBuildersTest {
         var post = sut.build(readBack("session_wrap_up"), facts);
 
         // then
-        assertThat(post.details()).containsEntry("How was it?", "Open until 13 Nov");
-        assertThat(post.actionUrl()).isEqualTo("https://axonia.example/s/1");
+        assertThat(post.facts()).containsEntry("How was it?", "Open until 13 Nov");
+        assertThat(post.action().url()).isEqualTo("https://axonia.example/s/1");
     }
 
     @Test
-    void wrapUp_carriesSessionLevelResourcesAsATitledLine() {
+    void wrapUp_carriesSessionLevelResourcesAsLinksNamedByTheirTitle() {
 
         var post = sut.build(readBack("session_wrap_up"),
                 Map.of("sessionTitle", "Event sourcing in anger", "scheduledAt", Instant.parse("2026-09-01T16:00:00Z"),
                         "sessionUrl", "https://axonia.example/s/1", "talks", List.of(), "sender", SENDER, "resources",
                         List.of(Map.of("title", "Session notes", "url", "https://axonia.example/notes/1"),
-                                Map.of("url", "https://axonia.example/notes/2"))));
+                                Map.of("url", "https://axonia.example/notes/2"), Map.of("url", "ftp://x.example/3"),
+                                "not a resource")));
 
-        assertThat(post.details()).contains(Map.entry("Resources",
-                "Session notes: https://axonia.example/notes/1; https://axonia.example/notes/2"));
+        assertThat(post.sections()).containsExactly(new Section("Resources",
+                List.of(Item.builder().text("Session notes").url("https://axonia.example/notes/1").build(), Item
+                        .builder().text("https://axonia.example/notes/2").url("https://axonia.example/notes/2").build(),
+                        Item.builder().text("ftp://x.example/3").build())));
     }
 
     @Test
@@ -113,7 +122,16 @@ class ChatPostBuildersTest {
                         "sessionUrl", "https://axonia.example/s/1", "talks", List.of(), "sender", SENDER, "resources",
                         List.of(Map.of("title", "x"))));
 
-        assertThat(post.details()).doesNotContainKey("Resources");
+        assertThat(post.sections()).isEmpty();
+    }
+
+    @Test
+    void aRecordingThatIsNotAWebAddressOffersNoButton() {
+
+        var post = sut.build(readBack("session_wrap_up"), Map.of("sessionTitle", "Event sourcing in anger",
+                "sessionUrl", "https://axonia.example/s/1", "recordingUrl", "javascript:alert(1)", "sender", SENDER));
+
+        assertThat(post.secondaryAction()).isNull();
     }
 
     @Test
@@ -123,7 +141,7 @@ class ChatPostBuildersTest {
                 Map.of("sessionTitle", "Event sourcing in anger", "scheduledAt", Instant.parse("2026-09-01T16:00:00Z"),
                         "sessionUrl", "https://axonia.example/s/1", "talks", List.of(), "sender", SENDER));
 
-        assertThat(post.details()).doesNotContainKey("Resources");
+        assertThat(post.sections()).isEmpty();
     }
 
     @Test
@@ -142,11 +160,11 @@ class ChatPostBuildersTest {
                 Map.of("sessionTitle", "Event sourcing in anger", "scheduledAt", Instant.parse("2026-09-01T16:00:00Z"),
                         "sessionUrl", "https://axonia.example/s/1", "sender", SENDER));
 
-        assertThat(post.details()).doesNotContainKey("Talks");
+        assertThat(post.sections()).isEmpty();
     }
 
     @Test
-    void aTalkWhoseTitleIsAbsentIsDroppedFromTheTalksLine() {
+    void aTalkWhoseTitleIsAbsentIsDroppedFromTheTalks() {
 
         var post = sut.build(readBack("session_upcoming"), Map.of("sessionTitle", "Event sourcing in anger",
                 "scheduledAt", Instant.parse("2026-09-01T16:00:00Z"), "sessionUrl", "https://axonia.example/s/1",
@@ -154,7 +172,8 @@ class ChatPostBuildersTest {
                 List.of(Map.of("title", "Event sourcing in anger", "presenter", "Ada"), Map.of("presenter", "Grace")),
                 "sender", SENDER));
 
-        assertThat(post.details()).contains(Map.entry("Talks", "Event sourcing in anger, with Ada"));
+        assertThat(post.sections()).containsExactly(
+                new Section("Talks", List.of(Item.builder().text("Event sourcing in anger").caption("Ada").build())));
     }
 
     /**

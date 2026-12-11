@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -40,13 +41,19 @@ class SlackPlatform implements ChatPlatform {
 
         var blocks = new ArrayList<Map<String, Object>>();
         blocks.add(section(headerMarkdown(post)));
-        blocks.add(context(escape(post.whenLine())));
+        if (post.whenLine() != null) {
+            blocks.add(context(escape(post.whenLine())));
+        }
         if (post.note() != null) {
             blocks.add(section(SlackNote.of(post.note(), ChatPost.MAX_NOTE_LENGTH)));
         }
-        post.details().forEach((label, value) -> blocks.add(section("*" + escape(label) + ":* " + escape(value))));
-        blocks.add(Map.of("type", "actions", "elements", List.of(Map.of("type", "button", "style", "primary", "url",
-                post.actionUrl(), "text", Map.of("type", "plain_text", "text", post.actionLabel())))));
+        post.sections().forEach(section -> blocks.add(section("*" + escape(section.heading()) + "*\n"
+                + section.items().stream().map(SlackPlatform::bulleted).collect(Collectors.joining("\n")))));
+        if (!post.facts().isEmpty()) {
+            blocks.add(Map.of("type", "section", "fields", post.facts().entrySet().stream()
+                    .map(fact -> mrkdwn("*" + escape(fact.getKey()) + "*\n" + escape(fact.getValue()))).toList()));
+        }
+        blocks.add(Map.of("type", "actions", "elements", buttons(post)));
         return Map.of("text", fallbackText(post), "blocks", List.copyOf(blocks));
     }
 
@@ -67,14 +74,43 @@ class SlackPlatform implements ChatPlatform {
         return post.sender() == null ? escape(post.headline()) : escape(post.sender()) + ": " + escape(post.headline());
     }
 
+    private static String bulleted(ChatPost.Item item) {
+
+        var text = escape(item.text());
+        var line = "• " + (item.url() == null ? text : "<" + SlackNote.url(item.url()) + "|" + text + ">");
+        return item.caption() == null ? line : line + ", _" + escape(item.caption()) + "_";
+    }
+
+    private static List<Map<String, Object>> buttons(ChatPost post) {
+
+        var buttons = new ArrayList<Map<String, Object>>();
+        buttons.add(Map.of("type", "button", "style", "primary", "url", post.action().url(), "text",
+                plainText(post.action().label())));
+        if (post.secondaryAction() != null) {
+            buttons.add(Map.of("type", "button", "url", post.secondaryAction().url(), "text",
+                    plainText(post.secondaryAction().label())));
+        }
+        return List.copyOf(buttons);
+    }
+
+    private static Map<String, Object> plainText(String text) {
+
+        return Map.of("type", "plain_text", "text", text);
+    }
+
+    private static Map<String, Object> mrkdwn(String text) {
+
+        return Map.of("type", "mrkdwn", "text", text);
+    }
+
     private static Map<String, Object> section(String markdown) {
 
-        return Map.of("type", "section", "text", Map.of("type", "mrkdwn", "text", markdown));
+        return Map.of("type", "section", "text", mrkdwn(markdown));
     }
 
     private static Map<String, Object> context(String markdown) {
 
-        return Map.of("type", "context", "elements", List.of(Map.of("type", "mrkdwn", "text", markdown)));
+        return Map.of("type", "context", "elements", List.of(mrkdwn(markdown)));
     }
 
     /** Slack's own three-character escape set. Order matters: the ampersand goes first or it re-escapes the others. */

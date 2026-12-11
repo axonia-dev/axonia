@@ -101,7 +101,7 @@ final class SlackNote {
                 .map(line -> line.isEmpty() ? line : marker + line + marker).collect(Collectors.joining("\n"));
     }
 
-    private static String url(String url) {
+    static String url(String url) {
 
         return url.replace("&", "&amp;").replace("<", "%3C").replace(">", "%3E").replace("|", "%7C").replace(" ",
                 "%20");

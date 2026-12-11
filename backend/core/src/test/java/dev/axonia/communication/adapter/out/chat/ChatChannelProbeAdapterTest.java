@@ -35,8 +35,9 @@ class ChatChannelProbeAdapterTest {
         var post = captor.getValue();
         assertThat(post.sender()).isEqualTo("Backend Guild");
         assertThat(post.headline()).isNotBlank();
-        assertThat(post.actionLabel()).isNotBlank();
-        assertThat(post.actionUrl()).isEqualTo("https://axonia.example");
+        assertThat(post.action().label()).isNotBlank();
+        assertThat(post.action().url()).isEqualTo("https://axonia.example");
+        assertThat(post.secondaryAction()).isNull();
     }
 
     @Test

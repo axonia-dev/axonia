@@ -111,7 +111,7 @@ final class TeamsNote {
                 .collect(Collectors.joining(PARAGRAPH_BREAK));
     }
 
-    private static String url(String url) {
+    static String url(String url) {
 
         return url.replace(" ", "%20").replace("(", "%28").replace(")", "%29");
     }

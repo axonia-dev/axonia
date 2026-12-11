@@ -2,6 +2,7 @@ package dev.axonia.communication.adapter.out.chat;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,6 +16,7 @@ class TeamsPlatform implements ChatPlatform {
 
     private static final List<String> HOST_SUFFIXES = List.of(".environment.api.powerplatform.com", ".logic.azure.com",
             ".webhook.office.com");
+    private static final String BULLET_WIDTH = "12px";
 
     @Override
     public ChatPlatformName name() {
@@ -57,32 +59,71 @@ class TeamsPlatform implements ChatPlatform {
      * Adaptive Card {@code TextBlock} renders a restricted markdown, so member-typed text is escaped for the constructs
      * it honours - emphasis ({@code *}/{@code _}), inline code ({@code `}) and link brackets ({@code [}/{@code ]}) -
      * for the same reason Slack's is. The closing note is parsed first and rendered by {@link TeamsNote}, which writes
-     * its own bold, italics, links and lists.
+     * its own bold, italics, links and lists. A URL is never escaped: it goes into a link target, where a backslash
+     * would break it.
      */
     @Override
     public Map<String, Object> payload(ChatPost post) {
 
         var body = new ArrayList<Map<String, Object>>();
         if (post.sender() != null) {
-            body.add(textBlock(escape(post.sender()), "Bolder", true));
+            body.add(textBlock(escape(post.sender()), Map.of("size", "Small", "weight", "Bolder", "isSubtle", true)));
         }
-        body.add(textBlock(escape(post.headline()), "Default", true));
-        body.add(textBlock(escape(post.whenLine()), "Default", false));
+        body.add(textBlock(escape(post.headline()), Map.of("size", "Large", "weight", "Bolder", "spacing", "Small")));
+        if (post.whenLine() != null) {
+            body.add(textBlock(escape(post.whenLine()), Map.of("isSubtle", true, "spacing", "Small")));
+        }
         if (post.note() != null) {
-            body.add(textBlock(TeamsNote.of(post.note(), ChatPost.MAX_NOTE_LENGTH), "Default", false));
+            body.add(textBlock(TeamsNote.of(post.note(), ChatPost.MAX_NOTE_LENGTH), Map.of("spacing", "Medium")));
         }
-        post.details().forEach(
-                (label, value) -> body.add(textBlock("**" + escape(label) + ":** " + escape(value), "Default", false)));
-        var card = Map.of("type", "AdaptiveCard", "version", "1.4", "body", List.copyOf(body), "actions",
-                List.of(Map.of("type", "Action.OpenUrl", "title", post.actionLabel(), "url", post.actionUrl())));
+        post.sections().forEach(section -> {
+            body.add(textBlock(escape(section.heading()), Map.of("weight", "Bolder", "spacing", "Medium")));
+            section.items().forEach(item -> body.add(bulleted(item)));
+        });
+        if (!post.facts().isEmpty()) {
+            body.add(Map.of("type", "FactSet", "spacing", "Medium", "facts", post.facts().entrySet().stream()
+                    .map(fact -> Map.of("title", escape(fact.getKey()), "value", escape(fact.getValue()))).toList()));
+        }
+        var card = Map.of("type", "AdaptiveCard", "version", "1.4", "msteams", Map.of("width", "Full"), "body",
+                List.copyOf(body), "actions", actions(post));
         return Map.of("type", "message", "attachments",
                 List.of(Map.of("contentType", "application/vnd.microsoft.card.adaptive", "content", card)));
     }
 
-    private static Map<String, Object> textBlock(String text, String weight, boolean wrapAsHeading) {
+    /** A bullet column beside the item, so a wrapped line and its caption stay aligned under the text. */
+    private static Map<String, Object> bulleted(ChatPost.Item item) {
 
-        return Map.of("type", "TextBlock", "text", text, "weight", weight, "wrap", true, "size",
-                wrapAsHeading ? "Medium" : "Default");
+        var lines = new ArrayList<Map<String, Object>>();
+        var text = escape(item.text());
+        lines.add(textBlock(item.url() == null ? text : "[" + text + "](" + TeamsNote.url(item.url()) + ")", Map.of()));
+        if (item.caption() != null) {
+            lines.add(textBlock(escape(item.caption()), Map.of("size", "Small", "isSubtle", true, "spacing", "None")));
+        }
+        return Map.of("type", "ColumnSet", "spacing", "Small", "columns",
+                List.of(Map.of("type", "Column", "width", BULLET_WIDTH, "items", List.of(textBlock("•", Map.of()))),
+                        Map.of("type", "Column", "width", "stretch", "items", List.copyOf(lines))));
+    }
+
+    private static List<Map<String, Object>> actions(ChatPost post) {
+
+        var actions = new ArrayList<Map<String, Object>>();
+        actions.add(Map.of("type", "Action.OpenUrl", "title", post.action().label(), "url", post.action().url(),
+                "style", "positive"));
+        if (post.secondaryAction() != null) {
+            actions.add(Map.of("type", "Action.OpenUrl", "title", post.secondaryAction().label(), "url",
+                    post.secondaryAction().url()));
+        }
+        return List.copyOf(actions);
+    }
+
+    private static Map<String, Object> textBlock(String text, Map<String, Object> style) {
+
+        var block = new LinkedHashMap<String, Object>();
+        block.put("type", "TextBlock");
+        block.put("text", text);
+        block.put("wrap", true);
+        block.putAll(style);
+        return block;
     }
 
     /**

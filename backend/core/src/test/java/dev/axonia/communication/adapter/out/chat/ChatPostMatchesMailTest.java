@@ -79,8 +79,8 @@ class ChatPostMatchesMailTest {
      * <li>{@code actionPoints} - likewise not carried: a per-assignee, per-due-date list is exactly the structured,
      * multi-row content a flat chat card cannot hold without becoming unreadable, the same reason
      * {@code talks[].resources} stays out below.</li>
-     * <li>{@code nextSession} - likewise not carried, and a second forward-looking pointer would compete with the
-     * post's one call to action (one button, and a second useful thing is a link in the body).</li>
+     * <li>{@code nextSession} - likewise not carried, and a forward-looking pointer would compete with the post's own
+     * actions: the wrap-up, and the recording beside it.</li>
      * <li>{@code checkedItems} - the same structured, multi-row shape as {@code actionPoints} and not carried either:
      * what a session checked was added later, and it carries the exact reason {@code actionPoints} stays out - a
      * per-assignee, per-outcome list is exactly what a flat chat card cannot hold.</li>
@@ -150,14 +150,15 @@ class ChatPostMatchesMailTest {
         assertThat(mail.html()).contains("We agreed to spike it.");
         assertThat(post.note()).isEqualTo(NoteParser.parse("We agreed to spike it."));
 
-        // recordingUrl: the mail's href and the post's own "Recording" detail row.
+        // recordingUrl: the mail's href and the post's own "Watch the recording" button.
         assertThat(mail.html()).contains("https://rec.example/1");
-        assertThat(post.details()).containsEntry("Recording", "https://rec.example/1");
+        assertThat(post.secondaryAction().url()).isEqualTo("https://rec.example/1");
 
-        // resources (session-level): the mail's "From the session" block and the post's own "Resources" detail
-        // row - per-talk resources are a deliberate, separately-named omission below, not this one.
+        // resources (session-level): the mail's "From the session" block and the post's own "Resources" section -
+        // per-talk resources are a deliberate, separately-named omission below, not this one.
         assertThat(mail.html()).contains("Session notes").contains("https://axonia.example/notes/1");
-        assertThat(post.details()).containsEntry("Resources", "Session notes: https://axonia.example/notes/1");
+        assertThat(post.sections()).contains(new ChatPost.Section("Resources",
+                List.of(ChatPost.Item.builder().text("Session notes").url("https://axonia.example/notes/1").build())));
 
         // sender: SessionFacts#sender is the same map key mail and post both read off "sender" - a rename to
         // "community" on one side (which has already happened once in this codebase, see SessionFacts' own
@@ -165,15 +166,16 @@ class ChatPostMatchesMailTest {
         assertThat(mail.html()).contains("Backend Guild");
         assertThat(post.sender()).isEqualTo("Backend Guild");
 
-        // attendeeCount: a count the mail states as a stat-strip chip and the post states as a detail row - a
+        // attendeeCount: a count the mail states as a stat-strip chip and the post states as a fact - a
         // count silently rounded, dropped, or off by one on either side fails this.
         assertThat(mail.html()).contains(">3</b> in the room");
-        assertThat(post.details()).containsEntry("Attended", "3");
+        assertThat(post.facts()).containsEntry("Attended", "3");
 
-        // talks[].presenter, joined into the post's flat "Talks" line - proves the same presenter name that made
-        // it past FactRehydration and into the mail also made it into the post's own rendering of the same list.
+        // talks[].presenter, the caption under its talk - proves the same presenter name that made it past
+        // FactRehydration and into the mail also made it into the post's own rendering of the same list.
         assertThat(mail.html()).contains("Ada");
-        assertThat(post.details().get("Talks")).contains("Ada");
+        assertThat(post.sections()).contains(new ChatPost.Section("Talks",
+                List.of(ChatPost.Item.builder().text("Event sourcing in anger").caption("Ada").build())));
 
         // scheduledAt is the fact FactRehydration exists to repair: an unrehydrated String would still format in
         // the mail (Thymeleaf's atZone call is on the real fact), but ChatPostBuilders#when's own
@@ -185,7 +187,7 @@ class ChatPostMatchesMailTest {
         // feedbackClosesAt: the same day in the mail's ask and the post's own "How was it?" row, rehydrated to an
         // Instant on the way back, or the mail's #temporals call and the post's instanceof guard would both miss it.
         assertThat(mail.html()).contains("Two taps, anonymous, open until 22 Aug");
-        assertThat(post.details()).containsEntry("How was it?", "Open until 22 Aug");
+        assertThat(post.facts()).containsEntry("How was it?", "Open until 22 Aug");
     }
 
     /**
@@ -232,7 +234,7 @@ class ChatPostMatchesMailTest {
                 .contains("Write the RFC") // actionPoints
                 .contains("Renew the certificate") // checkedItems
                 .contains("Backend Dojo on 29 August") // nextSession
-                .contains("kafka") // talks[].subjects, a per-talk fact the post's flat talk line drops too
+                .contains("kafka") // talks[].subjects, a per-talk fact the post's talks drop too
                 .contains("https://axonia.example/slides/99"); // talks[].resources, likewise dropped
 
         assertThat(post.toString()).doesNotContain("Event Sourcing Series").doesNotContain("Write the RFC")

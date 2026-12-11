@@ -31,7 +31,7 @@ class ChatChannelProbeAdapter implements ChatChannelProbe {
         var post = ChatPost.builder().sender(communityName).headline("Test message from axonia")
                 .whenLine("This is only a test, not a real update")
                 .note(NoteParser.parse("If you can see this in the channel, the connection is working."))
-                .actionLabel("Open axonia").actionUrl(publicUrlProperties.publicBaseUrl()).build();
+                .action(new ChatPost.Link("Open axonia", publicUrlProperties.publicBaseUrl())).build();
         chatTransport.post(URI.create(webhookUrl), post);
     }
 }
