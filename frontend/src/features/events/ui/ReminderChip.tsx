@@ -11,8 +11,6 @@ import type { SessionRelease } from "@/features/events/ui/release-chip";
 import { SessionReleaseChip } from "@/features/events/ui/SessionReleaseChip";
 
 const COPY: ReleaseMenuCopy = {
-  note: "When does the reminder go out",
-  offHint: "This session gets no reminder",
   dialogTitle: "Schedule the reminder",
   fieldLabel: "Reminder release date and time",
 };
@@ -23,7 +21,7 @@ const COPY: ReleaseMenuCopy = {
  * and the send-now one is deliberately not the wrap-up's: `{sendNow: true}` lets the server
  * stamp its own clock, where the wrap-up posts the browser's and relies on a clamp the
  * reminder refuses. A browser running slow would otherwise have its
- * "Send it now" rejected as a pick in the past.
+ * "Now" rejected as a pick in the past.
  */
 function useUpcomingReleaseActions(
   slug: string,

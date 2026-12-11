@@ -160,7 +160,7 @@ describe("upcomingCopy - a reminder a reschedule left after the session's start"
     );
     // The session starts 2026-03-14T18:00Z, which is 11:00 AM under the suite's PDT pin.
     expect(copy.subline).toBe(
-      "It will not go out. Pick a time before Sat, Mar 14, 11:00 AM PDT, or send it now.",
+      "It will not go out. Pick a time before Sat, Mar 14, 11:00 AM PDT, or send now.",
     );
   });
 

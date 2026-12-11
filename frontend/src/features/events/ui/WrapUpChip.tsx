@@ -10,15 +10,13 @@ import type { SessionRelease } from "@/features/events/ui/release-chip";
 import { SessionReleaseChip } from "@/features/events/ui/SessionReleaseChip";
 
 const COPY: ReleaseMenuCopy = {
-  note: "When does the wrap-up go out",
-  offHint: "This session gets no wrap-up",
   dialogTitle: "Schedule the wrap-up",
   fieldLabel: "Wrap-up release date and time",
 };
 
 /**
  * The wrap-up's three answers, as the single `PUT .../wrap-up-release` that applies all of
- * them. "Send it now" posts the browser's own clock, which is safe only because
+ * them. "Now" posts the browser's own clock, which is safe only because
  * `SessionReleaseService.setWrapUpRelease` clamps a past instant up to the server's before storing
  * it. The reminder refuses that clamp, so the reminder must not copy
  * this: the asymmetry between the two payloads is deliberate.

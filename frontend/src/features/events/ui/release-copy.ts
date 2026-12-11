@@ -142,7 +142,7 @@ function scheduledCopy(
     // click away from the sentence naming them.
     return {
       statement: `The ${voice.noun} is set for after the session starts.`,
-      subline: `It will not go out. Pick a time before ${formatReleaseInstant(stranded)}, or send it now.`,
+      subline: `It will not go out. Pick a time before ${formatReleaseInstant(stranded)}, or send now.`,
       needsAttention: true,
     };
   }

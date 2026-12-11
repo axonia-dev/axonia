@@ -54,7 +54,7 @@ function renderRelease(state: ReleaseState, kind: "reminder" | "wrapUp") {
   const status = { state, recipientCount: 2, sent: 2, couldNotReach: 0 };
   const answers: ReleaseAnswerSet = {
     releaseAt: null,
-    copy: { note: "", offHint: "", dialogTitle: "", fieldLabel: "" },
+    copy: { dialogTitle: "", fieldLabel: "" },
     actions: {
       isPending: false,
       reset: vi.fn(),

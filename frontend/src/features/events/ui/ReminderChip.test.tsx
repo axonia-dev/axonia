@@ -98,11 +98,8 @@ describe("ReminderChip - the reminder's own words on the shared menu", () => {
   // "Reminder" is the noun the product already uses for this message everywhere a member or
   // an organizer meets it. The menu is shared with the wrap-up and takes its nouns as a
   // constant, so crossing the two constants would leave a working menu saying the wrong word.
-  it("names the reminder in its note, its suppression hint and its schedule dialog", async () => {
+  it("names the reminder in its schedule dialog", async () => {
     const user = await openMenu();
-
-    expect(screen.getByText("When does the reminder go out")).toBeVisible();
-    expect(screen.getByText("This session gets no reminder")).toBeVisible();
 
     await user.click(
       screen.getByRole("menuitemradio", { name: /2:00 AM PDT/i }),
@@ -118,9 +115,7 @@ describe("ReminderChip - the three answers, as this endpoint spells them", () =>
   it("says 'send now' as a flag, never as the browser's clock", async () => {
     const user = await openMenu();
 
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /send it now/i }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^now$/i }));
 
     // The server stamps its own clock for this one. Posting an instant instead would have a
     // browser running a second slow refused as a pick in the past - the reminder refuses
@@ -138,9 +133,7 @@ describe("ReminderChip - the three answers, as this endpoint spells them", () =>
   it("withholds the reminder with the empty payload - neither answer given", async () => {
     const user = await openMenu();
 
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /do not send it/i }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^never$/i }));
 
     expect(releaseMutate).toHaveBeenCalledWith(
       { sessionId: 7, input: {} },
@@ -255,10 +248,10 @@ describe("ReminderChip - a session created inside its own lead window", () => {
     await openMenu(noReminderYet());
 
     expect(
-      screen.getByRole("menuitemradio", { name: /do not send it/i }),
+      screen.getByRole("menuitemradio", { name: /^never$/i }),
     ).toHaveAttribute("aria-checked", "true");
     expect(
-      screen.getByRole("menuitemradio", { name: /send it now/i }),
+      screen.getByRole("menuitemradio", { name: /^now$/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("menuitemradio", { name: /^pick a time/i }),

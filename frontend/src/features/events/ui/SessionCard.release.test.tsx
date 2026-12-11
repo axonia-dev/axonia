@@ -99,7 +99,7 @@ describe("SessionCard - the session's own mail", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Wrap-up sent/ }));
-    await user.click(screen.getByRole("menuitem", { name: "Preview it" }));
+    await user.click(screen.getByRole("menuitem", { name: "Preview" }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -122,9 +122,7 @@ describe("SessionCard - the session's own mail", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /Wrap-up scheduled/ }));
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /Send it now/ }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^Now$/ }));
 
     expect(wrapUpMutate).toHaveBeenCalledOnce();
     expect(upcomingMutate).not.toHaveBeenCalled();
@@ -144,9 +142,7 @@ describe("SessionCard - the session's own mail", () => {
     await user.click(
       screen.getByRole("button", { name: /Reminder scheduled/ }),
     );
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /Send it now/ }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^Now$/ }));
 
     expect(upcomingMutate).toHaveBeenCalledOnce();
     expect(wrapUpMutate).not.toHaveBeenCalled();

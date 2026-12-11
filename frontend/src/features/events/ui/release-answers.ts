@@ -21,10 +21,8 @@ export interface ReleaseActions {
 }
 
 /** The words one message type puts on the shared panel. Everything not named here reads the same
- *  for every message ("Send it now", "Pick a time"), so it stays in the component. */
+ *  for every message ("Now", "Never"), so it stays in the component. */
 export interface ReleaseMenuCopy {
-  note: string;
-  offHint: string;
   dialogTitle: string;
   fieldLabel: string;
 }

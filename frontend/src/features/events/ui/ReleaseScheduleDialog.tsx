@@ -103,8 +103,8 @@ function violatedBound(
  *
  * `value` is owned by `ReleaseChangeMenu`, not seeded here: this dialog is never unmounted
  * while the menu's popover exists (its `isOpen` prop just toggles visibility), so a local
- * `useState` initializer would only ever run once and go stale after the first "Send it now" /
- * "Do not send it" / cancelled edit. The caller reseeds `value` from the live session in the
+ * `useState` initializer would only ever run once and go stale after the first "Now" /
+ * "Never" / cancelled edit. The caller reseeds `value` from the live session in the
  * same handler that opens the dialog.
  */
 export function ReleaseScheduleDialog({

@@ -125,7 +125,7 @@ test("the Owner sets the mail server up through the card, and a reminder reaches
       answer.url().endsWith("/upcoming-release") &&
       answer.request().method() === "PUT",
   );
-  await page.getByRole("menuitemradio", { name: /^Send it now/ }).click();
+  await page.getByRole("menuitemradio", { name: /^Now$/ }).click();
   expect((await released).status()).toBe(200);
   await expect
     .poll(() => subjectsFor(OWNER.email), { timeout: 60_000 })

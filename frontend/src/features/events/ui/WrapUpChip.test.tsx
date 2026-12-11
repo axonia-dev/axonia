@@ -89,11 +89,8 @@ describe("WrapUpChip - the wrap-up's own words on the shared menu", () => {
   // The menu is shared with the reminder and takes its nouns as a constant, so crossing the
   // two constants would leave a working menu quietly saying the wrong thing. These are the
   // wrap-up's, pinned so a second message type cannot change them by accident.
-  it("names the wrap-up in its note, its suppression hint and its schedule dialog", async () => {
+  it("names the wrap-up in its schedule dialog", async () => {
     const user = await openMenu();
-
-    expect(screen.getByText("When does the wrap-up go out")).toBeVisible();
-    expect(screen.getByText("This session gets no wrap-up")).toBeVisible();
 
     await user.click(
       screen.getByRole("menuitemradio", { name: /2:00 AM PDT/i }),
@@ -113,18 +110,18 @@ describe("WrapUpChip - the current answer is ticked", () => {
       screen.getByRole("menuitemradio", { name: /2:00 AM PDT/i }),
     ).toHaveAttribute("aria-checked", "true");
     expect(
-      screen.getByRole("menuitemradio", { name: /do not send it/i }),
+      screen.getByRole("menuitemradio", { name: /^never$/i }),
     ).toHaveAttribute("aria-checked", "false");
     expect(
-      screen.getByRole("menuitemradio", { name: /send it now/i }),
+      screen.getByRole("menuitemradio", { name: /^now$/i }),
     ).toHaveAttribute("aria-checked", "false");
   });
 
-  it("ticks 'Do not send it' and shows a generic 'Pick a time' label when suppressed", async () => {
+  it("ticks 'Never' and shows a generic 'Pick a time' label when suppressed", async () => {
     await openMenu(noWrapUpYet());
 
     expect(
-      screen.getByRole("menuitemradio", { name: /do not send it/i }),
+      screen.getByRole("menuitemradio", { name: /^never$/i }),
     ).toHaveAttribute("aria-checked", "true");
     expect(
       screen.getByRole("menuitemradio", { name: /^pick a time/i }),
@@ -132,13 +129,11 @@ describe("WrapUpChip - the current answer is ticked", () => {
   });
 });
 
-describe("WrapUpChip - Send it now / Do not send it", () => {
+describe("WrapUpChip - Now / Never", () => {
   it("sends the wrap-up now with an explicit instant close to the moment of the click", async () => {
     const user = await openMenu();
 
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /send it now/i }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^now$/i }));
 
     expect(releaseMutate).toHaveBeenCalledTimes(1);
     const [call] = releaseMutate.mock.calls[0] as [
@@ -156,9 +151,7 @@ describe("WrapUpChip - Send it now / Do not send it", () => {
       aSession({ wrapUpReleaseAt: "2026-03-12T09:00:00Z" }),
     );
 
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /do not send it/i }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^never$/i }));
 
     expect(releaseMutate).toHaveBeenCalledWith(
       { sessionId: 7, input: { releaseAt: null } },
@@ -166,11 +159,11 @@ describe("WrapUpChip - Send it now / Do not send it", () => {
     );
   });
 
-  it("disables 'Do not send it' when it is already the current answer", async () => {
+  it("disables 'Never' when it is already the current answer", async () => {
     await openMenu(noWrapUpYet());
 
     expect(
-      screen.getByRole("menuitemradio", { name: /do not send it/i }),
+      screen.getByRole("menuitemradio", { name: /^never$/i }),
     ).toHaveAttribute("aria-disabled", "true");
   });
 });
@@ -229,7 +222,7 @@ describe("WrapUpChip - scheduling any instant", () => {
     const user = await openMenu();
 
     await user.click(
-      screen.getByRole("menuitemradio", { name: /pick a different/i }),
+      screen.getByRole("menuitemradio", { name: /2:00 AM PDT/i }),
     );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -262,12 +255,10 @@ describe("WrapUpChip - scheduling any instant", () => {
 });
 
 describe("WrapUpChip - a failed mutation surfaces an error, never silently", () => {
-  it("notifies on a failed 'Send it now'", async () => {
+  it("notifies on a failed 'Now'", async () => {
     const user = await openMenu();
 
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /send it now/i }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^now$/i }));
     const [, options] = releaseMutate.mock.calls[0] as [
       unknown,
       { onError: (error: unknown) => void },

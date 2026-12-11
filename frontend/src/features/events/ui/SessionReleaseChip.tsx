@@ -1,5 +1,5 @@
-import { Check, ChevronDown, Search } from "lucide-react";
-import { useState } from "react";
+import { CalendarDays, Check, ChevronDown, Search } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 import {
   MenuAnswerSection,
@@ -34,24 +34,22 @@ interface Props {
 
 interface OptionProps {
   label: string;
-  hint: string;
+  trailing?: ReactNode;
 }
 
 /**
- * One answer's two lines. The checkmark is for sighted readers only: the surrounding
+ * One answer. The checkmark is for sighted readers only: the surrounding
  * `MenuAnswerSection` renders each item as `menuitemradio`/`aria-checked`, so the standing answer
  * already reaches assistive tech as a semantic state rather than as this glyph.
  */
-function AnswerOption({ label, hint }: Readonly<OptionProps>) {
+function AnswerOption({ label, trailing }: Readonly<OptionProps>) {
   return (
     <>
       <span aria-hidden className="text-primary-ink w-3.5 shrink-0">
         <Check className="hidden size-3.5 group-aria-checked:block" />
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate">{label}</span>
-        <span className="text-muted-foreground text-xs">{hint}</span>
-      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {trailing}
     </>
   );
 }
@@ -122,34 +120,29 @@ export function SessionReleaseChip({
         <MenuHeading statement={copy.statement} subline={copy.subline} />
         {release.answerable && (
           <MenuAnswerSection
-            label={answers.copy.note}
+            label="Send"
             selectedKey={suppressed ? "off" : "schedule"}
           >
             <MenuItem id="now" isDisabled={actions.isPending}>
-              <AnswerOption
-                label="Send it now"
-                hint="Goes out within a minute"
-              />
+              <AnswerOption label="Now" />
             </MenuItem>
             <MenuItem id="schedule" isDisabled={actions.isPending}>
               <AnswerOption
                 label={
                   releaseAt === null
-                    ? "Pick a time"
+                    ? "Pick a time…"
                     : formatReleaseInstant(releaseAt)
                 }
-                hint={
-                  suppressed
-                    ? "Send it at a specific time"
-                    : "Pick a different time"
+                trailing={
+                  <CalendarDays
+                    aria-hidden
+                    className="text-muted-foreground size-3.5 shrink-0"
+                  />
                 }
               />
             </MenuItem>
             <MenuItem id="off" isDisabled={actions.isPending || suppressed}>
-              <AnswerOption
-                label="Do not send it"
-                hint={answers.copy.offHint}
-              />
+              <AnswerOption label="Never" />
             </MenuItem>
           </MenuAnswerSection>
         )}
@@ -162,11 +155,9 @@ export function SessionReleaseChip({
         {chip.previewable && (
           <>
             {(release.answerable || rooms.length > 0) && <MenuSeparator />}
-            {/* "it" rather than the message's noun: the heading directly above has just named
-                the message, and it puts this item in the same voice as the answers beside it. */}
             <MenuItem id="preview">
               <Search aria-hidden className="size-3.5 shrink-0" />
-              Preview it
+              Preview
             </MenuItem>
           </>
         )}

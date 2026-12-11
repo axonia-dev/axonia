@@ -67,8 +67,6 @@ function answerSet(
   return {
     releaseAt: RELEASE_AT,
     copy: {
-      note: "When does the reminder go out",
-      offHint: "This session gets no reminder",
       dialogTitle: "Schedule the reminder",
       fieldLabel: "Reminder release date and time",
     },
@@ -128,11 +126,11 @@ describe("SessionReleaseChip", () => {
     await openPanel(/Reminder scheduled/);
 
     expect(
-      screen.getByRole("menuitemradio", { name: /Send it now/ }),
+      screen.getByRole("menuitemradio", { name: /^Now$/ }),
     ).not.toBeChecked();
     expect(screen.getByRole("menuitemradio", { name: /Mar 12/ })).toBeChecked();
     expect(
-      screen.getByRole("menuitemradio", { name: /Do not send it/ }),
+      screen.getByRole("menuitemradio", { name: /^Never$/ }),
     ).not.toBeChecked();
   });
 
@@ -141,9 +139,7 @@ describe("SessionReleaseChip", () => {
     renderChip(reminder("SCHEDULED"), answers);
 
     await openPanel(/Reminder scheduled/);
-    await user.click(
-      screen.getByRole("menuitemradio", { name: /Send it now/ }),
-    );
+    await user.click(screen.getByRole("menuitemradio", { name: /^Now$/ }));
 
     expect(answers.actions.sendNow).toHaveBeenCalledOnce();
   });
@@ -208,7 +204,7 @@ describe("SessionReleaseChip", () => {
     renderChip(reminder("SENT"));
 
     await openPanel(/Reminder sent/);
-    await user.click(screen.getByRole("menuitem", { name: "Preview it" }));
+    await user.click(screen.getByRole("menuitem", { name: "Preview" }));
 
     expect(
       screen.getByRole("dialog", { name: "Reminder preview" }),
@@ -228,7 +224,7 @@ describe("SessionReleaseChip", () => {
       false,
     );
 
-    await user.click(screen.getByRole("menuitem", { name: "Preview it" }));
+    await user.click(screen.getByRole("menuitem", { name: "Preview" }));
 
     expect(useMessagePreview).toHaveBeenLastCalledWith(
       "backend-guild",
@@ -247,9 +243,9 @@ describe("SessionReleaseChip", () => {
 
     expect(screen.getByText("No reminder for this session.")).toBeVisible();
     expect(
-      screen.getByRole("menuitemradio", { name: /Do not send it/ }),
+      screen.getByRole("menuitemradio", { name: /^Never$/ }),
     ).toBeChecked();
-    expect(screen.queryByRole("menuitem", { name: "Preview it" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Preview" })).toBeNull();
   });
 
   /**
@@ -275,7 +271,7 @@ describe("SessionReleaseChip", () => {
     });
 
     await openPanel(/Wrap-up sent/);
-    await user.click(screen.getByRole("menuitem", { name: "Preview it" }));
+    await user.click(screen.getByRole("menuitem", { name: "Preview" }));
 
     expect(
       screen.getByRole("dialog", { name: "Wrap-up preview" }),
