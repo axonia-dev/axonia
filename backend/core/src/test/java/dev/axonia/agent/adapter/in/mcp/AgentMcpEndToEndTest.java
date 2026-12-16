@@ -59,17 +59,17 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * Assertions (each maps to a spec guarantee):
  * <ol>
- * <li>A scoped token lists exactly the 47 tools (surface allowlist + auth passes).</li>
+ * <li>A scoped token lists exactly the 48 tools (surface allowlist + auth passes).</li>
  * <li>A scoped {@code topic.propose} call succeeds, a topic is created, and an {@code OK} audit row is written.</li>
  * <li>An unscoped {@code library.contribute} call is refused (scope layer), a {@code SCOPE_DENIED} audit row is
  * written, and the org's artifact count is unchanged.</li>
  * <li>A bogus bearer on {@code /mcp} is rejected with 401 (chain gate).</li>
  * <li>The same {@code axp_} token presented to the REST chain ({@code /axonia/**}) is rejected with 401 (surface
  * isolation).</li>
- * <li>{@code tools/list} contains exactly the 47 known tool names, and exactly nine of them declare
+ * <li>{@code tools/list} contains exactly the 48 known tool names, and exactly ten of them declare
  * {@code destructiveHint}: {@code session.detachArtifact}, {@code learning.remove}, {@code session.delete},
  * {@code tag.delete}, {@code tag.rename}, {@code namedArea.delete}, {@code session.importFeedback},
- * {@code session.recordAudience} and {@code library.remove}.</li>
+ * {@code session.recordAudience}, {@code session.updateWrapUp} and {@code library.remove}.</li>
  * <li>The scoped {@code topic.propose} guarantee holds identically in a second, independently seeded ENTERPRISE
  * organization: the tool code path does not depend on which organization it runs in.</li>
  * <li>The full library round trip: {@code library.contribute} then {@code session.attachArtifact} then
@@ -102,6 +102,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <li>A backfill finishes in one go: {@code session.close} takes a past session to {@code HELD} with its recording, and
  * no wrap-up is ever queued for it, even in a community whose wrap-up mail is on. Closing stays an organizer's act: a
  * plain member holding {@code schedule:manage} is refused and the session stays as it was.</li>
+ * <li>"Add the recording and notes to session X" lands on the session's wrap-up, never in the library: the server
+ * instructions and every tool an agent might reach for route it to {@code session.close}, a held session's
+ * {@code session.get} points at {@code session.updateWrapUp}, a second close says so too, and the update sets, keeps
+ * and clears the recording link and note while the library stays as it was. The {@code session.recap} prompt turns a
+ * transcript into that note and says where to save it.</li>
  * </ol>
  */
 @CoreSpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -110,14 +115,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AgentMcpEndToEndTest {
 
     /**
-     * The complete tool catalog. Assertion 6 checks {@code tools/list} is EXACTLY this set, and that exactly nine tools
+     * The complete tool catalog. Assertion 6 checks {@code tools/list} is EXACTLY this set, and that exactly ten tools
      * declare {@code destructiveHint} - {@code session.detachArtifact}, {@code session.delete}, {@code tag.delete} and
      * {@code library.remove}, each gated behind a scope of its own; {@code learning.remove}, which drops the date an
      * area was named and takes back only the caller's own statement; {@code tag.rename} and {@code namedArea.delete},
      * the two curation writes that cannot be undone, a rename onto a name already carried folding two tags into one;
      * {@code session.importFeedback}, which replaces a session's earlier import whole; and
-     * {@code session.recordAudience}, which replaces a session's whole audience. Every other tool is additive or
-     * undoable.
+     * {@code session.recordAudience}, which replaces a session's whole audience; and {@code session.updateWrapUp},
+     * which replaces a held session's recording link, note or audience. Every other tool is additive or undoable.
      */
     private static final Set<String> EXPECTED_TOOLS = Set.of("communities.list", "schedule.read", "session.get",
             "library.artifactTypes", "library.contribute", "topic.propose", "session.signup", "attendance.signal",
@@ -128,12 +133,12 @@ class AgentMcpEndToEndTest {
             "tag.list", "tag.vocabulary", "tag.suggestions", "tag.merge", "tag.split", "tag.rename",
             "tag.dismissSuggestion", "tag.undismissSuggestion", "namedArea.list", "namedArea.create",
             "namedArea.rename", "namedArea.delete", "namedArea.assignTags", "namedArea.unassignTag", "session.rename",
-            "session.importFeedback", "library.remove", "session.recordAudience");
+            "session.importFeedback", "library.remove", "session.recordAudience", "session.updateWrapUp");
 
     /** The destructive tools on the agent surface. Assertion 6 pins this list to prevent silent growth. */
     private static final Set<String> DESTRUCTIVE_TOOLS = Set.of("session.detachArtifact", "learning.remove",
             "session.delete", "tag.delete", "tag.rename", "namedArea.delete", "session.importFeedback",
-            "session.recordAudience", "library.remove");
+            "session.recordAudience", "session.updateWrapUp", "library.remove");
 
     /** Reads a tool result's JSON text back into fields, e.g. the {@code sessionId} a create call reports. */
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -292,11 +297,11 @@ class AgentMcpEndToEndTest {
     }
 
     // -------------------------------------------------------------------------
-    // Assertion 1: a scoped token lists exactly the 47 tools.
+    // Assertion 1: a scoped token lists exactly the 48 tools.
     // -------------------------------------------------------------------------
 
     @Test
-    void scopedToken_listsExactlyTheFortySevenTools() {
+    void scopedToken_listsExactlyTheFortyEightTools() {
         var bearer = mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read", "topic:propose"));
         var client = connect(bearer);
         try {
@@ -421,11 +426,11 @@ class AgentMcpEndToEndTest {
     }
 
     // -------------------------------------------------------------------------
-    // Assertion 6: tools/list is EXACTLY the 47 known names, and exactly nine declare destructiveHint.
+    // Assertion 6: tools/list is EXACTLY the 48 known names, and exactly ten declare destructiveHint.
     // -------------------------------------------------------------------------
 
     @Test
-    void toolCatalog_isExactlyTheFortySevenKnownTools_andOnlyTheNineIrreversibleWritesAreDestructive() {
+    void toolCatalog_isExactlyTheFortyEightKnownTools_andOnlyTheTenIrreversibleWritesAreDestructive() {
         var bearer = mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read"));
         var client = connect(bearer);
         try {
@@ -439,9 +444,9 @@ class AgentMcpEndToEndTest {
                     .filter(t -> Boolean.TRUE.equals(t.annotations().destructiveHint())).map(McpSchema.Tool::name)
                     .collect(Collectors.toSet());
             assertThat(destructive)
-                    .as("exactly nine destructive tools: detaching an artifact, removing an area, deleting a session, "
+                    .as("exactly ten destructive tools: detaching an artifact, removing an area, deleting a session, "
                             + "deleting a tag, renaming a tag, deleting a named area, replacing a feedback import, "
-                            + "replacing an audience and removing an artifact from the library")
+                            + "replacing an audience, replacing a wrap-up and removing an artifact from the library")
                     .isEqualTo(DESTRUCTIVE_TOOLS);
         } finally {
             close(client);
@@ -827,6 +832,121 @@ class AgentMcpEndToEndTest {
 
             assertThat(result.isError()).isTrue();
             assertThat(audienceOf(sessionId)).isEmpty();
+        } finally {
+            close(client);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Assertion: a session's recording and notes go to its wrap-up, never the library, also once it is held.
+    // -------------------------------------------------------------------------
+
+    @Test
+    void theSurface_routesASessionsRecordingAndNotesToItsWrapUp() {
+        var client = connect(mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read")));
+        try {
+            var initialized = client.initialize();
+            var descriptions = client.listTools().tools().stream()
+                    .collect(Collectors.toMap(McpSchema.Tool::name, McpSchema.Tool::description));
+
+            assertThat(initialized.instructions()).contains("session.close", "session.updateWrapUp",
+                    "never as library artifacts");
+            assertThat(descriptions.get("session.close")).startsWith(
+                    "Wrap up a session: sets the recording link, note and audience (the 'After the session' dialog)");
+            assertThat(descriptions.get("session.updateWrapUp")).contains("already HELD", "'After the session'");
+            assertThat(List.of(descriptions.get("library.contribute"), descriptions.get("session.attachArtifact")))
+                    .allSatisfy(description -> assertThat(description)
+                            .contains("For the recording or notes of a whole session, use session.close")
+                            .contains("Use the library only for per-talk recordings and other shareable resources."));
+            assertThat(descriptions.get("session.recordAudience")).contains("session.updateWrapUp");
+            assertThat(descriptions.get("session.get")).contains("wrapUpHint");
+        } finally {
+            close(client);
+        }
+    }
+
+    @Test
+    void theRecapPrompt_isListedAndServed_withTheTranscriptAndWhereToSaveIt() {
+        var client = connect(mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read")));
+        try {
+            client.initialize();
+
+            assertThat(client.listPrompts().prompts()).extracting(McpSchema.Prompt::name).contains("session.recap");
+            var prompt = client.getPrompt(new McpSchema.GetPromptRequest("session.recap",
+                    Map.of("transcript", "We picked Kafka.", "sessionId", "42")));
+
+            assertThat(prompt.messages()).singleElement()
+                    .satisfies(message -> assertThat(((McpSchema.TextContent) message.content()).text()).contains(
+                            "roughly 80 words max", "We picked Kafka.", "note of session 42", "session.updateWrapUp"));
+        } finally {
+            close(client);
+        }
+    }
+
+    /**
+     * The transcript this guards against: asked to "add the recording and notes to session S26E12", an agent found it
+     * already HELD, filed the recording in the library and was refused by a second close, with no tool left to set the
+     * session's own recording link and note.
+     */
+    @Test
+    void addingTheRecordingAndNotesOfAHeldSession_landsOnItsWrapUp_andLeavesTheLibraryAlone() {
+        var client = connect(mint(ENTERPRISE_ORG, ORGANIZER_USER, Set.of("read", "schedule:manage")));
+        try {
+            client.initialize();
+            var twoDaysAgo = Instant.now().minus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+            var sessionId = callForLong(client, "session.create",
+                    Map.of("params",
+                            Map.of("slug", ENTERPRISE_SLUG, "title", "S26E12", "scheduledAt", twoDaysAgo.toString())),
+                    "sessionId");
+            var pastHint = JSON.readTree(call(client, "session.get", Map.of("id", sessionId))).get("wrapUpHint");
+            assertThat(pastHint.asString()).as("a past session not yet closed points at the close")
+                    .contains("session.close");
+            call(client, "session.close", Map.of("params", Map.of("sessionId", sessionId)));
+            var artifactsBefore = artifactCount(ENTERPRISE_ORG);
+
+            var held = JSON.readTree(call(client, "session.get", Map.of("id", sessionId)));
+            assertThat(held.get("wrapUpHint").asString())
+                    .isEqualTo("recordingUrl and notes can be set with session.updateWrapUp.");
+
+            var closedAgain = client.callTool(new McpSchema.CallToolRequest("session.close",
+                    Map.of("params", Map.of("sessionId", sessionId, "recordingUrl", RECORDING_URL))));
+            assertThat(closedAgain.isError()).isTrue();
+            assertThat(textOf(closedAgain)).contains("already been closed", "use session.updateWrapUp");
+
+            var updated = JSON.readTree(call(client, "session.updateWrapUp", Map.of("params",
+                    Map.of("sessionId", sessionId, "recordingUrl", RECORDING_URL, "notes", "**Outcome** shipped"))));
+            assertThat(updated.get("recordingUrl").asString()).isEqualTo(RECORDING_URL);
+            assertThat(updated.get("notes").asString()).isEqualTo("**Outcome** shipped");
+
+            var wrappedUp = JSON.readTree(call(client, "session.get", Map.of("id", sessionId)));
+            assertThat(wrappedUp.get("recordingUrl").asString()).isEqualTo(RECORDING_URL);
+            assertThat(wrappedUp.get("notes").asString()).isEqualTo("**Outcome** shipped");
+            assertThat(wrappedUp.path("wrapUpHint").isString()).as("nothing left to set").isFalse();
+
+            call(client, "session.updateWrapUp", Map.of("params", Map.of("sessionId", sessionId, "notes", "")));
+            assertThat(jdbc.queryForMap("SELECT recording_url, notes FROM community_session WHERE id = ?", sessionId))
+                    .as("an empty note clears it, an omitted recording is kept")
+                    .containsEntry("recording_url", RECORDING_URL).containsEntry("notes", "");
+            assertThat(artifactCount(ENTERPRISE_ORG)).as("the library is never touched").isEqualTo(artifactsBefore);
+        } finally {
+            close(client);
+        }
+    }
+
+    @Test
+    void updatingAWrapUp_isRefusedToAPlainMemberHoldingScheduleManage() {
+        var sessionId = seedSession(ENTERPRISE_ORG, ENTERPRISE_SLUG, "HELD");
+        var client = connect(mint(ENTERPRISE_ORG, ENTERPRISE_USER, Set.of("read", "schedule:manage")));
+        try {
+            client.initialize();
+
+            var result = client.callTool(new McpSchema.CallToolRequest("session.updateWrapUp",
+                    Map.of("params", Map.of("sessionId", sessionId, "recordingUrl", RECORDING_URL))));
+
+            assertThat(result.isError()).isTrue();
+            assertThat(textOf(result)).contains("not permitted");
+            assertThat(jdbc.queryForObject("SELECT recording_url FROM community_session WHERE id = ?", String.class,
+                    sessionId)).isEmpty();
         } finally {
             close(client);
         }

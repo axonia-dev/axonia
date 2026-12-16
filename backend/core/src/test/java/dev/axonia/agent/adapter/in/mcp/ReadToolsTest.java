@@ -77,14 +77,15 @@ class ReadToolsTest {
     @Mock
     MemberDirectory memberDirectory;
 
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-07-07T09:00:00Z"), ZoneOffset.UTC);
+
     ReadTools sut;
 
     @BeforeEach
     void setUp() {
-        var support = new AgentToolSupport(new AgentScopeGate(),
-                new ToolCallRecorder(auditRepo, Clock.fixed(Instant.parse("2026-07-07T09:00:00Z"), ZoneOffset.UTC)));
+        var support = new AgentToolSupport(new AgentScopeGate(), new ToolCallRecorder(auditRepo, CLOCK));
         sut = new ReadTools(support, communities, memberships, artifactTypes, schedule, sessions, artifacts, resources,
-                sectionTypes, memberDirectory);
+                sectionTypes, memberDirectory, CLOCK);
         withScopes("read");
     }
 
@@ -165,6 +166,45 @@ class ReadToolsTest {
     }
 
     @Test
+    void session_aHeldSessionWithoutItsRecordingOrNote_pointsAtTheWrapUpTool() {
+        when(sessions.get(5L)).thenReturn(Session.builder().id(5L).status(SessionStatus.HELD)
+                .recordingUrl("https://v.example/5").notes("").sections(List.of()).build());
+
+        var result = sut.session(5L);
+
+        assertThat(result.notes()).isNull();
+        assertThat(result.wrapUpHint()).isEqualTo("recordingUrl and notes can be set with session.updateWrapUp.");
+    }
+
+    @Test
+    void session_aHeldSessionWithItsRecordingAndNote_hintsNothing() {
+        when(sessions.get(5L)).thenReturn(Session.builder().id(5L).status(SessionStatus.HELD)
+                .recordingUrl("https://v.example/5").notes("**Outcome** shipped").sections(List.of()).build());
+
+        var result = sut.session(5L);
+
+        assertThat(result.notes()).isEqualTo("**Outcome** shipped");
+        assertThat(result.wrapUpHint()).isNull();
+    }
+
+    @Test
+    void session_aPastSessionNotYetClosed_pointsAtClose() {
+        when(sessions.get(5L)).thenReturn(Session.builder().id(5L).status(SessionStatus.SCHEDULED)
+                .scheduledAt(CLOCK.instant().minusSeconds(3600)).sections(List.of()).build());
+
+        assertThat(sut.session(5L).wrapUpHint()).isEqualTo(
+                "Once it has taken place, session.close marks it HELD and sets its recording link, note and audience.");
+    }
+
+    @Test
+    void session_aCancelledSession_hintsNothing() {
+        when(sessions.get(5L)).thenReturn(Session.builder().id(5L).status(SessionStatus.CANCELLED)
+                .scheduledAt(CLOCK.instant().minusSeconds(3600)).sections(List.of()).build());
+
+        assertThat(sut.session(5L).wrapUpHint()).isNull();
+    }
+
+    @Test
     void session_mapsToCompactViewWithSectionsAndSlots() {
         var openSlot = Slot.builder().id(21L).title("Intro").presenterUserIds(List.of()).build();
         var takenSlot = Slot.builder().id(22L).title("Deep Dive").presenterUserIds(List.of("u-9")).build();
@@ -177,6 +217,7 @@ class ReadToolsTest {
         var result = sut.session(5L);
 
         assertThat(result.recordingUrl()).as("a session with no recording stores an empty one").isNull();
+        assertThat(result.wrapUpHint()).as("a session still to come has no wrap-up to set").isNull();
 
         assertThat(result.id()).isEqualTo(5L);
         assertThat(result.title()).isEqualTo("Kafka Deep Dive");

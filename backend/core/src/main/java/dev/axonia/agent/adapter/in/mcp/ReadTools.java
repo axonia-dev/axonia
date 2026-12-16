@@ -1,5 +1,6 @@
 package dev.axonia.agent.adapter.in.mcp;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -18,6 +19,7 @@ import dev.axonia.events.api.Schedules;
 import dev.axonia.events.api.Section;
 import dev.axonia.events.api.SectionTypes;
 import dev.axonia.events.api.Session;
+import dev.axonia.events.api.SessionStatus;
 import dev.axonia.events.api.Sessions;
 import dev.axonia.events.api.Slot;
 import dev.axonia.knowledge.api.Artifact;
@@ -30,7 +32,7 @@ import dev.axonia.shared.api.security.CurrentToken;
 import lombok.RequiredArgsConstructor;
 
 /**
- * The eight read-only agent tools: browsing communities, artifact types, schedules, sessions, library content, session
+ * The read-only agent tools: browsing communities, artifact types, schedules, sessions, library content, session
  * artifacts, section types, and a community's roster.
  */
 @Component
@@ -51,6 +53,7 @@ class ReadTools {
     private final Resources resources;
     private final SectionTypes sectionTypes;
     private final MemberDirectory memberDirectory;
+    private final Clock clock;
 
     record CommunityView(String slug, String name, long memberCount, boolean member) {
     }
@@ -66,8 +69,13 @@ class ReadTools {
             String status, boolean virtual) {
     }
 
+    /**
+     * {@code wrapUpHint} names the tool that sets what the session's wrap-up still lacks, so an agent asked for a
+     * session's recording or notes finds the wrap-up rather than the library. Absent when there is nothing to set yet,
+     * or nothing left to.
+     */
     record SessionView(Long id, String title, String displayTitle, Instant scheduledAt, Integer durationMinutes,
-            String status, String recordingUrl, List<SectionView> sections) {
+            String status, String recordingUrl, String notes, String wrapUpHint, List<SectionView> sections) {
     }
 
     record SectionView(Long sectionId, String title, List<SlotView> slots) {
@@ -132,18 +140,32 @@ class ReadTools {
                         .toList());
     }
 
-    @McpTool(name = "session.get", description = "Get one session with its status, its recording "
-            + "link and its sections and slots, so you can find the sectionId and slotId needed to sign up to "
-            + "present, or check a backfilled session after session.close.", annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false))
+    @McpTool(name = "session.get", description = "Get one session with its status, its wrap-up (recording link and "
+            + "note) and its sections and slots, so you can find the sectionId and slotId needed to sign up to "
+            + "present, or check a session after " + WrapUpTools.CLOSE_TOOL + ". wrapUpHint names the tool that "
+            + "sets a missing recording link or note.", annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false))
     public SessionView session(@McpToolParam(description = "Session id", required = true) Long id) {
         return support.run("session.get", AgentScope.READ, () -> toSessionView(sessions.get(id)));
     }
 
     private SessionView toSessionView(Session session) {
+        var recordingUrl = AgentToolSupport.blankAsAbsent(session.recordingUrl());
+        var notes = AgentToolSupport.blankAsAbsent(session.notes());
         return new SessionView(session.id(), session.title(), session.displayTitle(), session.scheduledAt(),
-                session.durationMinutes(), String.valueOf(session.status()),
-                AgentToolSupport.blankAsAbsent(session.recordingUrl()),
+                session.durationMinutes(), String.valueOf(session.status()), recordingUrl, notes,
+                wrapUpHint(session, recordingUrl == null || notes == null),
                 session.sections().stream().map(this::toSectionView).toList());
+    }
+
+    private String wrapUpHint(Session session, boolean incomplete) {
+        if (session.status() == SessionStatus.HELD && incomplete) {
+            return "recordingUrl and notes can be set with " + WrapUpTools.UPDATE_TOOL + ".";
+        }
+        if (session.status() == SessionStatus.SCHEDULED && session.scheduledAt().isBefore(clock.instant())) {
+            return "Once it has taken place, " + WrapUpTools.CLOSE_TOOL
+                    + " marks it HELD and sets its recording link, note and audience.";
+        }
+        return null;
     }
 
     private SectionView toSectionView(Section section) {

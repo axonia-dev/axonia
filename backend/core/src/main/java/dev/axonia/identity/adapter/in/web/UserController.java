@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserController {
 
-    private static final int MAX_DIRECTORY_IDS = 100;
+    private static final int MAX_DIRECTORY_IDS = 1000;
 
     private final UserService userService;
     private final MyOrganizationsService myOrganizationsService;
@@ -107,13 +108,13 @@ public class UserController {
      * resolves to no row still comes back, as an erased entry under the port's neutral label, rather than being omitted
      * from the batch.
      */
-    @GetMapping("/users")
-    List<DirectoryUser> resolve(@RequestParam List<String> ids) {
+    @PostMapping("/users/resolve")
+    List<DirectoryUser> resolve(@Valid @RequestBody ResolveUsersRequest request) {
 
-        if (ids.size() > MAX_DIRECTORY_IDS) {
+        if (request.ids().size() > MAX_DIRECTORY_IDS) {
             throw new ValidationException("too_many_ids",
                     "At most " + MAX_DIRECTORY_IDS + " ids can be resolved per request");
         }
-        return userService.resolve(ids);
+        return userService.resolve(request.ids());
     }
 }

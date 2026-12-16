@@ -107,7 +107,7 @@ describe("a forwarded request", () => {
     expect(backend.received[0]?.headers["x-axonia-client-ip"]).toBe("203.0.113.7");
   });
 
-  it("keeps the method, the normalised path, the query, the body and the credentials", async () => {
+  it("keeps the method, the normalised path, the query, the body and the token, but no cookie", async () => {
     await send(edge.origin, {
       method: "POST",
       path: "/axonia/x/../communities?page=2",
@@ -131,9 +131,9 @@ describe("a forwarded request", () => {
     });
     expect(received?.headers).toMatchObject({
       authorization: "Bearer a-personal-access-token",
-      cookie: "theme=dark",
       host: new URL(backend.origin).host,
     });
+    expect(received?.headers).not.toHaveProperty("cookie");
     expect(received?.headers).not.toHaveProperty("x-hop");
     expect(received?.headers).not.toHaveProperty("x-forwarded-proto");
   });

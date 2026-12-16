@@ -61,19 +61,18 @@ const EDGE_OWNED = [
 
 const NOTHING: ReadonlySet<string> = new Set();
 // Content-Length is written from the parsed message (bodyFraming), never copied from the map.
+// The session cookie is the edge's alone and the backend reads no cookie, while Tomcat refuses a
+// request whose headers pass 8 KiB: a sealed session beside a large token tips a long URL over.
 const NOT_FORWARDED: ReadonlySet<string> = new Set([
   "host",
   "expect",
   "content-length",
+  "cookie",
   ...EDGE_OWNED,
 ]);
-// An uploaded image is fetched by an img element, and the member's session is no business of the
+// An uploaded image is fetched by an img element, and the member's token is no business of the
 // request that serves it, as on the Cloud edge (edge/src/media.ts).
-const NOT_FORWARDED_TO_MEDIA: ReadonlySet<string> = new Set([
-  ...NOT_FORWARDED,
-  "cookie",
-  "authorization",
-]);
+const NOT_FORWARDED_TO_MEDIA: ReadonlySet<string> = new Set([...NOT_FORWARDED, "authorization"]);
 
 // A pooled socket is dropped after fifteen idle seconds, before the backend's own keep-alive
 // timeout can close it under a request that has just been written to it.

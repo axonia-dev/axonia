@@ -62,7 +62,8 @@ class UserControllerTest extends ControllerTestSupport {
         when(userService.resolve(List.of(alice.id(), bob.id()))).thenReturn(List.of(alice, bob));
 
         // when
-        var actual = mvc.get().uri("/axonia/users").queryParam("ids", alice.id() + "," + bob.id());
+        var actual = mvc.post().uri("/axonia/users/resolve").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ids\":[\"" + alice.id() + "\",\"" + bob.id() + "\"]}");
 
         // then
         actual.assertThat().hasStatus2xxSuccessful().bodyJson()
@@ -70,27 +71,46 @@ class UserControllerTest extends ControllerTestSupport {
     }
 
     @Test
-    void resolve_missingIdsParam() {
+    void resolve_missingIds() {
 
         // when
-        var actual = mvc.get().uri("/axonia/users");
+        var actual = mvc.post().uri("/axonia/users/resolve").contentType(MediaType.APPLICATION_JSON).content("{}");
 
         // then
-        actual.assertThat().hasStatus4xxClientError();
+        actual.assertThat().hasStatus(HttpStatus.BAD_REQUEST);
+        verify(userService, never()).resolve(any());
+    }
+
+    @Test
+    void resolve_acceptsAsManyIdsAsTheLimit() {
+
+        // given
+        var ids = java.util.stream.IntStream.rangeClosed(1, 1000).mapToObj(i -> "\"u" + i + "\"")
+                .collect(java.util.stream.Collectors.joining(","));
+
+        // when
+        var actual = mvc.post().uri("/axonia/users/resolve").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ids\":[" + ids + "]}");
+
+        // then
+        actual.assertThat().hasStatus2xxSuccessful();
     }
 
     @Test
     void resolve_tooManyIdsIsRejected() {
 
         // given
-        var ids = java.util.stream.IntStream.rangeClosed(1, 101).mapToObj(i -> "u" + i)
+        var ids = java.util.stream.IntStream.rangeClosed(1, 1001).mapToObj(i -> "\"u" + i + "\"")
                 .collect(java.util.stream.Collectors.joining(","));
 
         // when
-        var actual = mvc.get().uri("/axonia/users?ids={ids}", ids);
+        var actual = mvc.post().uri("/axonia/users/resolve").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ids\":[" + ids + "]}");
 
         // then
-        actual.assertThat().hasStatus4xxClientError();
+        actual.assertThat().hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.code")
+                .isEqualTo("too_many_ids");
+        verify(userService, never()).resolve(any());
     }
 
     @Test

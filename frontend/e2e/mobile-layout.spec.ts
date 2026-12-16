@@ -97,7 +97,7 @@ test("the library fits a phone, however long an artifact's provenance", async ({
         artifactCount: 1,
       },
     ],
-    "/axonia/users": [contributor],
+    "/axonia/users/resolve": [contributor],
   });
 
   // when - the library opens on a phone
