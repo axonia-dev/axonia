@@ -171,9 +171,8 @@ describe("SeriesForm (create)", () => {
       await user.keyboard("{ArrowUp}");
     }
     await user.click(screen.getByRole("spinbutton", { name: /hour/i }));
-    await user.keyboard("06");
+    await user.keyboard("18");
     await user.keyboard("00");
-    await user.keyboard("p");
 
     expect(
       screen.getByText(expectedReadingFor(todaysStartsOn(), "18:00")),

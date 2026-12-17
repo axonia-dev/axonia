@@ -84,7 +84,7 @@ export function pkce(): { verifier: string; challenge: string } {
 
 const pad = (value: number): string => String(value).padStart(2, "0");
 
-/** Types a date and 10:00 AM into a "Starts at" group, segment by segment, as a keyboard does. */
+/** Types a date and 10:00 into a "Starts at" group, segment by segment, as a keyboard does. */
 export async function typeStartsAt(scope: Locator, day: Date): Promise<void> {
   const group = scope.getByRole("group", { name: "Starts at" });
   await group.getByRole("spinbutton", { name: /month/i }).click();
@@ -94,7 +94,7 @@ export async function typeStartsAt(scope: Locator, day: Date): Promise<void> {
       `${pad(day.getUTCMonth() + 1)}${pad(day.getUTCDate())}${day.getUTCFullYear()}`,
     );
   await group.getByRole("spinbutton", { name: /hour/i }).click();
-  await scope.page().keyboard.type("1000a");
+  await scope.page().keyboard.type("1000");
 }
 
 interface ToolResult {

@@ -101,7 +101,7 @@ describe("DateTimePicker", () => {
     renderUS(
       <DateTimePicker
         label="Starts at"
-        value={seeded}
+        value={{ date: "2026-06-15", time: "09:00" }}
         onChange={onChange}
         timeZone="Europe/Zurich"
         isTimeRequired={false}
@@ -109,9 +109,7 @@ describe("DateTimePicker", () => {
     );
 
     await user.click(screen.getByRole("spinbutton", { name: /hour/i }));
-    await user.keyboard(
-      "{Backspace}{ArrowRight}{Backspace}{ArrowRight}{Backspace}",
-    );
+    await user.keyboard("{Backspace}{ArrowRight}{Backspace}");
 
     expect(onChange).toHaveBeenLastCalledWith({
       date: "2026-06-15",

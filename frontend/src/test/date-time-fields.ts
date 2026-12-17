@@ -8,8 +8,7 @@ type User = ReturnType<typeof userEvent.setup>;
  * filled segment hand over to the next. Shared by every form that mounts the control, because a
  * near-copy per test file is how two of them come to disagree about what "typed 18:00" means.
  *
- * The hour goes in on the twelve-hour clock the field renders under the suite's locale, so
- * `18:00` is 06:00 followed by the PM half.
+ * The hour goes in as typed, on the 24-hour clock the field renders whatever the locale.
  */
 export async function typeDateTime(user: User, date: string, time: string) {
   const [year, month, day] = date.split("-");
@@ -17,7 +16,5 @@ export async function typeDateTime(user: User, date: string, time: string) {
   await user.keyboard(`${month}${day}${year}`);
   const [hours, minutes] = time.split(":");
   await user.click(screen.getByRole("spinbutton", { name: /hour/i }));
-  await user.keyboard(String(Number(hours) % 12 || 12).padStart(2, "0"));
-  await user.keyboard(`${minutes}`);
-  await user.keyboard(Number(hours) < 12 ? "a" : "p");
+  await user.keyboard(`${hours}${minutes}`);
 }

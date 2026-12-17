@@ -195,8 +195,8 @@ describe("WrapUpChip - scheduling any instant", () => {
       "2",
     );
     expect(
-      screen.getByRole("spinbutton", { name: /AM\/PM/i }),
-    ).toHaveTextContent("AM");
+      screen.queryByRole("spinbutton", { name: /AM\/PM/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("sends the exact UTC instant for the picked local wall-clock time", async () => {

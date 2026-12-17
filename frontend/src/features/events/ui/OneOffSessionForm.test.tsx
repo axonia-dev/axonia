@@ -155,8 +155,8 @@ describe("OneOffSessionForm", () => {
       "aria-valuenow",
       "1",
     );
-    // The hour is read on a twelve-hour field, so 9 alone is satisfied by 09:00 and by 21:00
-    // alike: the meridiem is what tells them apart, and the minute is half the seed.
+    // The field runs on a 24-hour clock even under a twelve-hour locale, so 9 is 09:00 and not
+    // 21:00, with no meridiem segment to tell them apart.
     expect(screen.getByRole("spinbutton", { name: /hour/i })).toHaveAttribute(
       "aria-valuenow",
       "9",
@@ -166,8 +166,8 @@ describe("OneOffSessionForm", () => {
       "0",
     );
     expect(
-      screen.getByRole("spinbutton", { name: /AM\/PM/i }),
-    ).toHaveTextContent("AM");
+      screen.queryByRole("spinbutton", { name: /AM\/PM/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("leaves the date empty without defaultDate", () => {

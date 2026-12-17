@@ -41,7 +41,8 @@ function toTime(value: string): Time | null {
 /**
  * A labelled time field built on react-aria's TimeField - the segmented,
  * accessible counterpart to the native `<input type=time>` (whose picker icon
- * ignored the app theme). Round-trips ISO time strings.
+ * ignored the app theme). Round-trips ISO time strings. Always a 24-hour clock: a 12-hour
+ * browser locale would otherwise turn a typed 13 into 3 AM.
  */
 export function TimePicker({
   label,
@@ -56,6 +57,7 @@ export function TimePicker({
     <AriaTimeField
       value={toTime(value)}
       onChange={(time) => onChange(time ? time.toString() : "")}
+      hourCycle={24}
       {...(isRequired !== undefined ? { isRequired } : {})}
       {...(isInvalid !== undefined ? { isInvalid } : {})}
       className={cn("flex flex-col gap-1", className)}

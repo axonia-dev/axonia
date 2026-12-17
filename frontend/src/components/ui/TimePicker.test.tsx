@@ -17,15 +17,31 @@ function renderUS(ui: ReactNode) {
 }
 
 describe("TimePicker", () => {
-  it("shows a provided ISO time in 12-hour display", () => {
+  it("shows a provided ISO time on a 24-hour clock even where the browser uses 12 hours", () => {
     renderUS(
       <TimePicker label="Preferred time" value="18:00:00" onChange={vi.fn()} />,
     );
-    expect(screen.getByText("PM")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("spinbutton", { name: /AM\/PM/i }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("spinbutton", { name: /hour/i })).toHaveAttribute(
       "aria-valuenow",
-      "6",
+      "18",
     );
+  });
+
+  it("takes an afternoon hour typed in a 12-hour browser", async () => {
+    const onChange = vi.fn();
+    renderUS(
+      <TimePicker
+        label="Preferred time"
+        value="09:00:00"
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByRole("spinbutton", { name: /hour/i }));
+    await user.keyboard("13");
+    expect(onChange).toHaveBeenLastCalledWith("13:00:00");
   });
 
   it("emits an updated ISO time when a segment changes", async () => {
