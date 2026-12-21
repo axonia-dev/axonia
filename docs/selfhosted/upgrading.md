@@ -7,6 +7,7 @@ Releases follow Semantic Versioning: a minor or patch release needs no change to
 ## Upgrading
 
 - Read the release notes of every release between the current and the target.
+  The account menu's version row opens About axonia, which names the running release and the latest one.
 - Upgrading leaves sign-in on `client-secret`, the default: nothing changes.
   Moving to a federated sign-in later (`entra.md`) is a setting change.
   Sessions continue as long as `OIDC_CLIENT_ID` and `SESSION_COOKIE_KEY` stay the same.

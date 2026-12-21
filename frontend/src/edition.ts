@@ -54,6 +54,8 @@ export type Edition = {
   PrivacyNotice: ComponentType | null;
   notificationsCard: NotificationsCard | null;
   organizationScope: OrganizationScope;
+  /** The running version, at the foot of the account menu, and the dialog its row opens. */
+  InstallationVersion: InstallationVersionSlot | null;
 };
 
 export type EditionSlots = Omit<
@@ -104,4 +106,11 @@ export type OrganizationPickerProps = Readonly<{
 type HelpEntryProps = Readonly<{
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+}>;
+
+export type InstallationVersionSlot = Readonly<{
+  /** Mounted with the account menu, open or closed, so the row's state is read before it first opens. */
+  Prefetch: ComponentType;
+  MenuRow: ComponentType;
+  AboutDialog: ComponentType<HelpEntryProps>;
 }>;

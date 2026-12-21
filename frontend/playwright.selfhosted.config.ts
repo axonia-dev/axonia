@@ -1,5 +1,7 @@
 import { defineConfig, devices, type Project } from "@playwright/test";
 
+import { CURRENT } from "./e2e/installation-version-answers";
+
 const PORT = 4174;
 
 /**
@@ -11,6 +13,10 @@ export const selfHostedProject: Project = {
   testDir: "./e2e",
   testIgnore: /[\\/]e2e[\\/](cloud|stack)[\\/]/,
   use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT}` },
+  // The account menu reads the installation's version on every signed-in page.
+  metadata: {
+    shellAnswers: { "/axonia/installation/version": CURRENT },
+  },
 };
 
 export const selfHostedServer = {

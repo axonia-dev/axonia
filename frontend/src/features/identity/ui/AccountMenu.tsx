@@ -54,6 +54,7 @@ const THEME = "theme";
 const ACCOUNT_SETTINGS_KEY = "account-settings";
 const ORGANIZATION_SETTINGS_KEY = "organization-settings";
 const DOCUMENTATION_KEY = "documentation";
+const INSTALLATION_VERSION = "installation-version";
 
 function sameAddress(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -95,7 +96,8 @@ function resolveIdentity(
  * trigger, always in the same place (the top bar's far right on desktop, the mobile
  * top bar otherwise). Opens a menu: an identity card, then the two settings
  * surfaces, Documentation, Support where the edition supplies help, then a footer
- * section pairing a theme item with Log out.
+ * section pairing a theme item with Log out, and last the installation's version where the
+ * edition supplies one.
  *
  * The footer is a `MenuSection` (not a plain wrapper) whose own `className` lays
  * its two items out as a row: `AriaMenu` renders only the collection items it
@@ -124,8 +126,9 @@ export function AccountMenu() {
   const delegated = useIsDelegated();
   const { data: organization } = useCurrentOrganization();
   const { theme, toggleTheme } = useTheme();
-  const { HelpEntry, DelegatedSessionExit } = useEdition();
+  const { HelpEntry, DelegatedSessionExit, InstallationVersion } = useEdition();
   const [gettingHelp, setGettingHelp] = useState(false);
+  const [readingAbout, setReadingAbout] = useState(false);
   const identity = resolveIdentity(me.data, auth);
 
   function onAction(key: Key) {
@@ -200,11 +203,31 @@ export function AccountMenu() {
                 </MenuItem>
               )}
             </MenuSection>
+            {InstallationVersion !== null && (
+              <>
+                <MenuSeparator />
+                <MenuItem
+                  id={INSTALLATION_VERSION}
+                  onAction={() => setReadingAbout(true)}
+                >
+                  <InstallationVersion.MenuRow />
+                </MenuItem>
+              </>
+            )}
           </AriaMenu>
         </Popover>
       </MenuTrigger>
       {HelpEntry !== null && (
         <HelpEntry isOpen={gettingHelp} onOpenChange={setGettingHelp} />
+      )}
+      {InstallationVersion !== null && (
+        <>
+          <InstallationVersion.Prefetch />
+          <InstallationVersion.AboutDialog
+            isOpen={readingAbout}
+            onOpenChange={setReadingAbout}
+          />
+        </>
       )}
     </>
   );

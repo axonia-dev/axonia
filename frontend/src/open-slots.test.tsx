@@ -54,6 +54,7 @@ describe("the open core's slots", () => {
       CommunityDeletion: openSlots.CommunityDeletion,
       notificationsCard: openSlots.notificationsCard,
       DelegatedSessionExit: openSlots.DelegatedSessionExit,
+      InstallationVersion: openSlots.InstallationVersion,
     };
 
     // then
@@ -71,6 +72,7 @@ describe("the open core's slots", () => {
       CommunityDeletion: null,
       notificationsCard: null,
       DelegatedSessionExit: null,
+      InstallationVersion: null,
     });
   });
 });

@@ -1,7 +1,11 @@
 /// <reference types="node" />
 import { describe, expect, it } from "vitest";
 
-import { isCloudModule, selfHostedDocumentUrl } from "../../selfhosted-build";
+import {
+  isCloudModule,
+  selfHostedDocumentUrl,
+  versionManifest,
+} from "../../selfhosted-build";
 
 const ROOT = "/repo/frontend";
 
@@ -32,4 +36,31 @@ describe("selfHostedDocumentUrl", () => {
   ])("serves %s as %s", (url, expected) => {
     expect(selfHostedDocumentUrl(url)).toBe(expected);
   });
+});
+
+describe("versionManifest", () => {
+  it("emits the release the image was built for", () => {
+    // when
+    const actual = versionManifest({
+      VITE_AXONIA_VERSION: "0.9.1",
+      VITE_AXONIA_REVISION: "9f2c41a",
+    });
+
+    // then
+    expect(JSON.parse(actual)).toEqual({
+      version: "0.9.1",
+      revision: "9f2c41a",
+    });
+  });
+
+  it.each([{}, { VITE_AXONIA_VERSION: "", VITE_AXONIA_REVISION: " " }])(
+    "emits nulls for an unreleased build %o",
+    (env) => {
+      // when
+      const actual = versionManifest(env);
+
+      // then
+      expect(JSON.parse(actual)).toEqual({ version: null, revision: null });
+    },
+  );
 });

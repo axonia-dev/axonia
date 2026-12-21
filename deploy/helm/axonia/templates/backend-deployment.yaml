@@ -59,6 +59,8 @@ spec:
           env:
             - name: JAVA_TOOL_OPTIONS
               value: {{ .Values.backend.javaToolOptions | quote }}
+            - name: AXONIA_UPDATE_CHECK
+              value: {{ .Values.backend.updateCheck | quote }}
             - name: DATABASE_URL
               value: {{ required "database.url is required" .Values.database.url | quote }}
             - name: DATABASE_OWNER_USERNAME

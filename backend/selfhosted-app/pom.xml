@@ -57,6 +57,14 @@
 						</exclude>
 					</excludes>
 				</configuration>
+				<executions>
+					<execution>
+						<id>build-info</id>
+						<goals>
+							<goal>build-info</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 
 			<!--
@@ -91,5 +99,104 @@
 
 		</plugins>
 	</build>
+
+	<profiles>
+		<!--
+			A release's image build sets -Daxonia.release.version, recorded as build.release.version. Only a set value is
+			passed, as build-info refuses an empty one; every other build records none.
+		-->
+		<profile>
+			<id>release.version</id>
+			<activation>
+				<property>
+					<name>axonia.release.version</name>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>build-info</id>
+								<configuration>
+									<additionalProperties>
+										<release.version>${axonia.release.version}</release.version>
+									</additionalProperties>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+
+		<!--
+			A release's image build sets -Daxonia.release.revision, recorded as build.release.revision. Only a set value is
+			passed, as build-info refuses an empty one; every other build records none.
+		-->
+		<profile>
+			<id>release.revision</id>
+			<activation>
+				<property>
+					<name>axonia.release.revision</name>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>build-info</id>
+								<configuration>
+									<additionalProperties>
+										<release.revision>${axonia.release.revision}</release.revision>
+									</additionalProperties>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+
+		<!--
+			A release's image build sets -Daxonia.released.at to its commit's time: the reproducible build's timestamp,
+			and the release date, recorded as build.release.released-at. Every other build keeps the starter parent's
+			1980 pin and records no release date.
+		-->
+		<profile>
+			<id>released.at</id>
+			<activation>
+				<property>
+					<name>axonia.released.at</name>
+				</property>
+			</activation>
+			<properties>
+				<project.build.outputTimestamp>${axonia.released.at}</project.build.outputTimestamp>
+			</properties>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>build-info</id>
+								<configuration>
+									<additionalProperties>
+										<release.released-at>${axonia.released.at}</release.released-at>
+									</additionalProperties>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

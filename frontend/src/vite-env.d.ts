@@ -2,6 +2,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
+  readonly VITE_AXONIA_VERSION?: string;
+  readonly VITE_AXONIA_REVISION?: string;
 }
 
 // Fontsource packages ship CSS-only entry points with no type declarations.

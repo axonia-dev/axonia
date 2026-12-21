@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SelfHostedImageBuildContextTest {
 
     private static final String DOCKERFILE = "backend/selfhosted-app/Dockerfile";
+
+    /** Where release.yml lives in this repository, and where it lives in the public tree exported from it. */
+    private static final String OPEN_RELEASE_WORKFLOW = "open/root/.github/workflows/release.yml";
+
+    private static final String RELEASE_WORKFLOW = ".github/workflows/release.yml";
 
     private static final String TEXT = read(DOCKERFILE);
 
@@ -98,6 +104,33 @@ class SelfHostedImageBuildContextTest {
         var matches = Pattern.compile(regex, Pattern.MULTILINE).matcher(TEXT).results().toList();
         assertThat(matches).as(regex).hasSize(1);
         return matches.getFirst().group(1);
+    }
+
+    /**
+     * A release's image builds hand the version, commit and commit time over by name: release.yml's build arguments,
+     * each declared by the backend Dockerfile, passed on as a -D property that switches on a pom profile. A name that
+     * drifts on one side makes every published image an unreleased one, which no other build would notice.
+     */
+    @Test
+    void theReleaseBuildArgumentsReachTheJarsBuildInfo() {
+
+        var workflow = read(Files.exists(RepositoryRoot.resolve().resolve(OPEN_RELEASE_WORKFLOW))
+                ? OPEN_RELEASE_WORKFLOW
+                : RELEASE_WORKFLOW);
+        var arguments = Pattern.compile("--build-arg \"([A-Z_]+)=").matcher(workflow).results()
+                .map(match -> match.group(1)).collect(Collectors.toSet());
+        var properties = Pattern.compile("\\$\\{([A-Z_]+):\\+\"-D([a-z.-]+)=\\$\\1\"}").matcher(TEXT).results()
+                .collect(Collectors.toMap(match -> match.group(1), match -> match.group(2)));
+        var pom = read("backend/selfhosted-app/pom.xml");
+        var edge = read("selfhosted-edge/Dockerfile");
+
+        assertThat(arguments).containsExactlyInAnyOrder("AXONIA_VERSION", "AXONIA_REVISION", "AXONIA_RELEASED_AT");
+        assertThat(arguments).allSatisfy(name -> assertThat(TEXT).containsPattern("(?m)^ARG " + name + "=$"));
+        assertThat(properties.keySet()).isEqualTo(arguments);
+        assertThat(properties.values()).allSatisfy(property -> assertThat(pom)
+                .containsPattern("<activation>\\s*<property>\\s*<name>" + Pattern.quote(property) + "</name>"));
+        assertThat(List.of("AXONIA_VERSION", "AXONIA_REVISION"))
+                .allSatisfy(name -> assertThat(edge).containsPattern("(?m)^ARG " + name + "=$"));
     }
 
     private static String read(String path) {

@@ -5,23 +5,26 @@ import { Button } from "@/components/ui/Button";
 
 type CopyStatus = "idle" | "copied" | "failed";
 
-const statusIcon: Record<CopyStatus, typeof Copy> = {
-  idle: Copy,
-  copied: Check,
-  failed: CopyX,
-};
+type Outcome = Readonly<{
+  Icon: typeof Copy;
+  text: string;
+  announcement: string;
+}>;
 
-const statusText: Record<CopyStatus, string> = {
-  idle: "Copy",
-  copied: "Copied",
-  failed: "Copy failed",
-};
-
-const statusAnnouncement: Record<CopyStatus, string> = {
-  idle: "",
-  copied: "Copied to clipboard.",
-  failed: "Copy failed.",
-};
+function outcomeOf(status: CopyStatus, idleText: string): Outcome {
+  switch (status) {
+    case "copied":
+      return {
+        Icon: Check,
+        text: "Copied",
+        announcement: "Copied to clipboard.",
+      };
+    case "failed":
+      return { Icon: CopyX, text: "Copy failed", announcement: "Copy failed." };
+    default:
+      return { Icon: Copy, text: idleText, announcement: "" };
+  }
+}
 
 const STATUS_RESET_MS = 2000;
 
@@ -32,6 +35,8 @@ interface Props {
   /** Drops the word and leaves the glyph, for a row too narrow to carry both. The label still
    *  names the control, so nothing is lost to anybody reading it out. */
   iconOnly?: boolean;
+  /** The visible word before anything is copied. */
+  text?: string;
 }
 
 /**
@@ -47,6 +52,7 @@ export function CopyButton({
   value,
   label,
   iconOnly = false,
+  text = "Copy",
 }: Readonly<Props>) {
   const [status, setStatus] = useState<CopyStatus>("idle");
 
@@ -76,7 +82,7 @@ export function CopyButton({
       .catch(() => setStatus("failed"));
   }
 
-  const StatusIcon = statusIcon[status];
+  const { Icon, text: shown, announcement } = outcomeOf(status, text);
 
   return (
     <>
@@ -86,11 +92,11 @@ export function CopyButton({
         onPress={handleCopy}
         aria-label={label}
       >
-        <StatusIcon size={13} />
-        {!iconOnly && statusText[status]}
+        <Icon size={13} />
+        {!iconOnly && shown}
       </Button>
       <span aria-live="polite" className="sr-only">
-        {statusAnnouncement[status]}
+        {announcement}
       </span>
     </>
   );

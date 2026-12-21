@@ -15,7 +15,10 @@ RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 # vite.selfhosted.config.ts signs its dev server in through edge/src/auth.ts, which it loads whatever the command.
 COPY edge/src/auth.ts edge/src/sealed-cookie.ts ../edge/src/
-RUN pnpm run build:selfhosted
+# The release workflow names the version and commit; any other build leaves them blank, as an unreleased one.
+ARG AXONIA_VERSION=
+ARG AXONIA_REVISION=
+RUN VITE_AXONIA_VERSION="$AXONIA_VERSION" VITE_AXONIA_REVISION="$AXONIA_REVISION" pnpm run build:selfhosted
 COPY selfhosted-edge/src/precompress.ts selfhosted-edge/src/precompress-main.ts ../selfhosted-edge/src/
 RUN node ../selfhosted-edge/src/precompress-main.ts dist-selfhosted
 

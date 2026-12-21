@@ -187,6 +187,7 @@
         "tolerations": true,
         "affinity": true,
         "javaToolOptions": { "type": "string" },
+        "updateCheck": { "type": "boolean" },
         "serviceAccount": {
           "type": "object",
           "additionalProperties": false,

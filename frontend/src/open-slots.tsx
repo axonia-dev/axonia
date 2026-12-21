@@ -28,4 +28,5 @@ export const openSlots: EditionSlots = {
   DelegatedSessionExit: null,
   notificationsCard: null,
   organizationScope: "token",
+  InstallationVersion: null,
 };

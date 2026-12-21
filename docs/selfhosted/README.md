@@ -6,7 +6,7 @@ Members sign in through the company's own OpenID Connect identity provider, and 
 ## What it is not
 
 - One installation serves one Organization: the company named at the first start, permanently.
-- There is no billing, no plan, no tenant sign-up and no connection to any service the publisher runs: nothing leaves the installation except mail through the company's own server, the calls to the company's own identity provider (and to a photo URL its `picture` claim names), and, when configured, Microsoft Graph, the media store, a community's chat webhook, and an agent's client metadata document from a domain `AXONIA_MCP_OAUTH_TRUSTED_CLIENT_DOMAINS` lists (`claude.ai` by default).
+- There is no billing, no plan, no tenant sign-up and no connection to any service the publisher runs: nothing leaves the installation except mail through the company's own server, the calls to the company's own identity provider (and to a photo URL its `picture` claim names), and, when configured, Microsoft Graph, the media store, a community's chat webhook, an agent's client metadata document from a domain `AXONIA_MCP_OAUTH_TRUSTED_CLIENT_DOMAINS` lists (`claude.ai` by default), and, unless `AXONIA_UPDATE_CHECK=false`, an anonymous request to `api.github.com` for axonia's published releases.
 - Members sign in only through the company's identity provider; axonia keeps no password.
 
 ## What it runs

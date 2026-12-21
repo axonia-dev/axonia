@@ -17,8 +17,15 @@ RUN ./mvnw -B -pl selfhosted-app -am dependency:go-offline
 
 COPY core/src/ core/src/
 COPY selfhosted-app/src/ selfhosted-app/src/
+# A release passes its version, commit and commit time, baked into the jar's build-info; any other build passes none.
+ARG AXONIA_VERSION=
+ARG AXONIA_REVISION=
+ARG AXONIA_RELEASED_AT=
 # -DskipTests, not -Dmaven.test.skip: selfhosted-app resolves core's test-jar, which the latter would not build.
-RUN ./mvnw -B -pl selfhosted-app -am clean package -DskipTests
+RUN ./mvnw -B -pl selfhosted-app -am clean package -DskipTests \
+	${AXONIA_VERSION:+"-Daxonia.release.version=$AXONIA_VERSION"} \
+	${AXONIA_REVISION:+"-Daxonia.release.revision=$AXONIA_REVISION"} \
+	${AXONIA_RELEASED_AT:+"-Daxonia.released.at=$AXONIA_RELEASED_AT"}
 
 FROM ${JRE_IMAGE} AS runtime
 WORKDIR /app

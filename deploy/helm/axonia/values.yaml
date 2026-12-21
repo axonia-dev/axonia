@@ -152,6 +152,8 @@ backend:
   replicas: 1
   # The JVM's heap follows the container's memory limit.
   javaToolOptions: "-XX:MaxRAMPercentage=75.0"
+  # Asks api.github.com for newer releases, shown in the About dialog; false makes no call.
+  updateCheck: true
   resources:
     requests:
       cpu: 500m

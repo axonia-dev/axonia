@@ -1,9 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 
+import { warningNoticeClass } from "@/components/ui/notice";
 import { useMailConfigured } from "@/selfhosted/features/mail-server/api/use-mail-server";
-
-const NOTICE =
-  "border-warning/40 bg-warning/10 text-warning flex items-center gap-2 rounded-md border px-3 py-2 text-sm";
 
 /**
  * "Mail not configured.", in the card's place for a viewer who cannot read the mail server, and
@@ -15,7 +13,7 @@ export function MailNotConfiguredNotice() {
   const status = useMailConfigured();
   if (status.data !== false) return null;
   return (
-    <p role="note" className={NOTICE}>
+    <p role="note" className={warningNoticeClass}>
       <TriangleAlert aria-hidden size={16} className="shrink-0" />
       Mail not configured.
     </p>

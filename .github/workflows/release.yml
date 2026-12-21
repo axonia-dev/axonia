@@ -97,6 +97,9 @@ jobs:
             fi
           }
 
+          # The commit's time, in UTC: the backend reports it as the release date and builds its jar reproducibly from it.
+          released_at="$(TZ=UTC0 git show -s --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ "$GITHUB_SHA")"
+
           image() {
             local reference="$REGISTRY/$1:$VERSION" manifest revision options key_value
             manifest="$(published "$reference")"
@@ -119,6 +122,8 @@ jobs:
               options+=(--label "$key_value" --annotation "index:$key_value")
             done
             docker buildx build --push --provenance=mode=max --sbom=true --platform linux/amd64,linux/arm64 \
+              --build-arg "AXONIA_VERSION=$VERSION" --build-arg "AXONIA_REVISION=$GITHUB_SHA" \
+              --build-arg "AXONIA_RELEASED_AT=$released_at" \
               "${options[@]}" --tag "$reference" --file "$2" "$3"
           }
 
