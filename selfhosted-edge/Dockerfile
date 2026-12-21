@@ -1,14 +1,15 @@
 # The Self-hosted edition's edge and the app it serves, built from the repository root:
 #   docker build -f selfhosted-edge/Dockerfile .
 # Parity builds pin it to a digest.
-ARG NODE_IMAGE=node:24-slim
+ARG NODE_IMAGE=node:26-slim
 
 # The open frontend, built as the Self-hosted edition, with a compressed sibling beside every file the edge serves
 # compressed. The bundle is the same files for every platform, so this stage runs on the builder's own and only the
 # runtime stage below is built once per platform of a multi-platform image.
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS app
 ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+# Node 25 stopped bundling corepack; it still reads pnpm's version from packageManager.
+RUN npm install --global corepack@0.37.0 && corepack enable
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile

@@ -20,8 +20,8 @@ Each release publishes two images and a Helm chart:
 | Part | Directory | Gate |
 | --- | --- | --- |
 | Backend (Java 26, Spring Boot, Docker for its tests) | `backend/` | `./mvnw verify` |
-| Frontend (Node 24, pnpm) | `frontend/` | `pnpm install && pnpm run verify:selfhosted` |
-| Edge (Node 24, pnpm) | `selfhosted-edge/` | `pnpm install && pnpm run verify` |
+| Frontend (Node 26, pnpm) | `frontend/` | `pnpm install && pnpm run verify:selfhosted` |
+| Edge (Node 26, pnpm) | `selfhosted-edge/` | `pnpm install && pnpm run verify` |
 | Compose file and Helm chart | `deploy/` | `bash deploy/helm/check.sh` |
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how changes reach this repository.

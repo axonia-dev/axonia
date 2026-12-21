@@ -2,7 +2,7 @@
 
 A development run of the Self-hosted edition, from this repository alone.
 Its database, a stand-in identity provider and a mail catcher run in containers; the backend and the frontend's dev server run on the machine.
-It needs Docker with Compose, Java 26, Node 24 and pnpm.
+It needs Docker with Compose, Java 26, Node 26 and pnpm.
 
 | Service | Address |
 | --- | --- |
