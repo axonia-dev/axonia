@@ -17,10 +17,10 @@
     "verify": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run knip"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@vitest/coverage-v8": "^5.1.2",
-    "knip": "6.53.0",
-    "oxlint": "^1.96.0",
+    "knip": "6.56.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
