@@ -2,7 +2,7 @@ import { Flower2 } from "lucide-react";
 import { useState } from "react";
 import { TextArea as AriaTextArea, TextField } from "react-aria-components";
 
-import { ConfirmPopover } from "@/components/patterns/ConfirmPopover";
+import { ConfirmActionDialog } from "@/components/patterns/ConfirmActionDialog";
 import { FormError } from "@/components/patterns/FormError";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -11,7 +11,6 @@ import { useWords } from "@/features/mentoring/api/use-mentoring";
 import type { Journal } from "@/features/mentoring/domain/mentoring";
 import { mentoringErrorMessage } from "@/features/mentoring/mentoring-errors";
 import { HAND } from "@/features/mentoring/ui/handwriting";
-import { onFailure } from "@/features/mentoring/ui/notify-failure";
 import { personName } from "@/features/mentoring/ui/PartnerFace";
 import { cn } from "@/lib/cn";
 
@@ -122,21 +121,21 @@ function TakeBack({ journal }: Readonly<{ journal: Journal }>) {
       <Button variant="ghost" onPress={() => setConfirming(true)}>
         Take back
       </Button>
-      <ConfirmPopover
-        label="Confirm taking the postcard back"
+      <ConfirmActionDialog
         isOpen={confirming}
+        title="Take this postcard back?"
+        body={`${first} no longer sees it.`}
+        error={takeBack.isError ? mentoringErrorMessage(takeBack.error) : null}
         confirmLabel="Take back"
         isPending={takeBack.isPending}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => {
+          takeBack.reset();
+          setConfirming(false);
+        }}
         onConfirm={() =>
-          takeBack.mutate(undefined, {
-            onSuccess: () => setConfirming(false),
-            onError: onFailure,
-          })
+          takeBack.mutate(undefined, { onSuccess: () => setConfirming(false) })
         }
-      >
-        Take this postcard back? {first} no longer sees it.
-      </ConfirmPopover>
+      />
     </>
   );
 }

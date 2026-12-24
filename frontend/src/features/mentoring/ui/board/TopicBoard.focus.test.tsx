@@ -142,7 +142,7 @@ describe("TopicBoard focus", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove topic" }));
     await userEvent.click(
       within(
-        screen.getByRole("dialog", { name: "Confirm removing Kafka" }),
+        screen.getByRole("alertdialog", { name: "Remove this topic?" }),
       ).getByRole("button", { name: "Remove" }),
     );
 

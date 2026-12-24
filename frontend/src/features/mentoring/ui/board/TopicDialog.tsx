@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { ConfirmPopover } from "@/components/patterns/ConfirmPopover";
+import { ConfirmActionDialog } from "@/components/patterns/ConfirmActionDialog";
 import { AreaTag } from "@/components/ui/AreaTag";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -11,6 +11,7 @@ import type {
   Note,
   Topic,
 } from "@/features/mentoring/domain/mentoring";
+import { mentoringErrorMessage } from "@/features/mentoring/mentoring-errors";
 import { STATE_LABELS } from "@/features/mentoring/ui/board/Sticker";
 import {
   authorRole,
@@ -77,28 +78,33 @@ function RemoveTopic({
   write,
   onRemoved,
 }: Readonly<{ topic: Topic; write: Write; onRemoved: () => void }>) {
+  const { removeTopic } = write;
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className="relative mr-auto">
-      <Button variant="ghost" onPress={() => setConfirming(true)}>
+    <>
+      <Button
+        variant="ghost"
+        className="mr-auto -ml-4"
+        onPress={() => setConfirming(true)}
+      >
         Remove topic
       </Button>
-      <ConfirmPopover
-        label={`Confirm removing ${topic.label}`}
+      <ConfirmActionDialog
         isOpen={confirming}
-        confirmLabel="Remove"
-        isPending={write.removeTopic.isPending}
-        onCancel={() => setConfirming(false)}
-        onConfirm={() =>
-          write.removeTopic.mutate(topic.id, {
-            onSuccess: onRemoved,
-            onError: onFailure,
-          })
+        title="Remove this topic?"
+        body={`${topic.label} and its links leave the journal.`}
+        error={
+          removeTopic.isError ? mentoringErrorMessage(removeTopic.error) : null
         }
-      >
-        Remove this topic and its links?
-      </ConfirmPopover>
-    </div>
+        confirmLabel="Remove"
+        isPending={removeTopic.isPending}
+        onCancel={() => {
+          removeTopic.reset();
+          setConfirming(false);
+        }}
+        onConfirm={() => removeTopic.mutate(topic.id, { onSuccess: onRemoved })}
+      />
+    </>
   );
 }
 

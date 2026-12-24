@@ -24,6 +24,7 @@ interface Props {
 /**
  * The small anchored confirmation a row asks for before an action it cannot take back silently.
  * Anchored to the nearest positioned ancestor, so the row that hosts it carries `relative`.
+ * Inside a `Dialog` the scrolling panel clips it: use `ConfirmActionDialog` there.
  */
 export function ConfirmPopover({
   label,

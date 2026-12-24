@@ -25,10 +25,14 @@ vi.mock("@/features/expertise/api/use-expertise-areas", () => ({
 const topic: Topic = topicOf();
 const mutation = () => ({ mutate: vi.fn(), isPending: false });
 
-function show(shown: Topic, overrides: Partial<Journal> = {}) {
+function show(
+  shown: Topic,
+  overrides: Partial<Journal> = {},
+  removal: object = {},
+) {
   const write = {
     updateTopic: mutation(),
-    removeTopic: mutation(),
+    removeTopic: { ...mutation(), reset: vi.fn(), ...removal },
     addPointer: mutation(),
     removePointer: mutation(),
   };
@@ -118,7 +122,7 @@ describe("TopicDialog editing", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove topic" }));
     await userEvent.click(
       within(
-        screen.getByRole("dialog", { name: `Confirm removing ${topic.label}` }),
+        screen.getByRole("alertdialog", { name: "Remove this topic?" }),
       ).getByRole("button", { name: "Remove" }),
     );
 
@@ -128,6 +132,37 @@ describe("TopicDialog editing", () => {
       expect.anything(),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says why a removal is refused, and forgets it on Cancel", async () => {
+    // given
+    const { write, onClose } = show(
+      topic,
+      {},
+      {
+        isError: true,
+        error: new ApiError(409, "Ended", "MENTORING_PAIRING_ENDED"),
+      },
+    );
+
+    // when
+    await userEvent.click(screen.getByRole("button", { name: "Remove topic" }));
+
+    // then
+    const confirmation = screen.getByRole("alertdialog");
+    expect(within(confirmation).getByRole("alert")).toHaveTextContent(
+      "This mentoring has ended.",
+    );
+
+    // when
+    await userEvent.click(
+      within(confirmation).getByRole("button", { name: "Cancel" }),
+    );
+
+    // then
+    expect(write.removeTopic.reset).toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

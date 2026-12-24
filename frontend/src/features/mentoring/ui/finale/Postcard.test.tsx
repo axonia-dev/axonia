@@ -24,8 +24,11 @@ const ended = pairingOf({
   endedAt: "2026-11-16T09:00:00Z",
 });
 
-function show(overrides: Partial<Journal> = {}) {
-  const words = { write: mutation(), takeBack: mutation() };
+function show(overrides: Partial<Journal> = {}, takingBack: object = {}) {
+  const words = {
+    write: mutation(),
+    takeBack: { ...mutation(), ...takingBack },
+  };
   vi.mocked(useWords).mockReturnValue(words as never);
   const onClose = vi.fn();
   render(
@@ -139,9 +142,7 @@ describe("Postcard", () => {
     await userEvent.click(card.getByRole("button", { name: "Take back" }));
     await userEvent.click(
       within(
-        screen.getByRole("dialog", {
-          name: "Confirm taking the postcard back",
-        }),
+        screen.getByRole("alertdialog", { name: "Take this postcard back?" }),
       ).getByRole("button", { name: "Take back" }),
     );
 
@@ -150,5 +151,34 @@ describe("Postcard", () => {
       card.queryByRole("button", { name: "Change" }),
     ).not.toBeInTheDocument();
     expect(words.takeBack.mutate).toHaveBeenCalled();
+  });
+
+  it("says why taking back is refused, and forgets it on Cancel", async () => {
+    // given
+    const { words, card } = show(
+      { myWords: "Thank you." },
+      {
+        isError: true,
+        error: new ApiError(409, "Closed", "MENTORING_WORDS_CLOSED"),
+      },
+    );
+
+    // when
+    await userEvent.click(card.getByRole("button", { name: "Take back" }));
+
+    // then
+    const confirmation = screen.getByRole("alertdialog");
+    expect(within(confirmation).getByRole("alert")).toHaveTextContent(
+      "Words are closed for this pairing.",
+    );
+
+    // when
+    await userEvent.click(
+      within(confirmation).getByRole("button", { name: "Cancel" }),
+    );
+
+    // then
+    expect(words.takeBack.reset).toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });
